@@ -1,0 +1,22 @@
+{
+  "name": "repo-tools",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Developer tooling for this repository: the repo map and the open-items register. Never published; never needed to build, test or run the starter.",
+  "type": "module",
+  "scripts": {
+    "type-check": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --coverage",
+    "docs:map": "node bin/docs-map.mjs",
+    "docs:boundaries": "node bin/docs-boundaries.mjs",
+    "docs:open-items": "node bin/open-items.mjs",
+    "gate": "node bin/docs-map.mjs --check && node bin/open-items.mjs --check"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "@vitest/coverage-v8": "^5.0.4",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.4"
+  }
+}

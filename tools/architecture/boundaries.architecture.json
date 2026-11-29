@@ -1,0 +1,181 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "jairus-starter — allowed dependencies between layers",
+    "output": "boundaries.html",
+    "quality_profile": "showcase"
+  },
+  "components": [
+    {
+      "id": "apps",
+      "type": "frontend",
+      "label": "Apps",
+      "sublabel": "portal · admin · cli",
+      "pos": [
+        40,
+        230
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "ui",
+      "type": "frontend",
+      "label": "@jairus/ui",
+      "sublabel": "design system",
+      "pos": [
+        360,
+        30
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "guards",
+      "type": "security",
+      "label": "@jairus/guards",
+      "sublabel": "edge policy",
+      "pos": [
+        360,
+        130
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "application",
+      "type": "backend",
+      "label": "@jairus/application",
+      "sublabel": "use-cases",
+      "pos": [
+        360,
+        230
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "providers",
+      "type": "cloud",
+      "label": "Providers",
+      "sublabel": "packages/infra (9)",
+      "pos": [
+        360,
+        330
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "branding",
+      "type": "external",
+      "label": "Branding",
+      "sublabel": "contract (core) · values (product)",
+      "pos": [
+        360,
+        430
+      ],
+      "size": [
+        190,
+        64
+      ]
+    },
+    {
+      "id": "domain",
+      "type": "backend",
+      "label": "@jairus/domain",
+      "sublabel": "model + ports",
+      "pos": [
+        700,
+        230
+      ],
+      "size": [
+        190,
+        64
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "application-to-domain",
+      "from": "application",
+      "to": "domain"
+    },
+    {
+      "id": "apps-to-application",
+      "from": "apps",
+      "to": "application",
+      "variant": "dashed"
+    },
+    {
+      "id": "apps-to-branding",
+      "from": "apps",
+      "to": "branding",
+      "variant": "dashed"
+    },
+    {
+      "id": "apps-to-guards",
+      "from": "apps",
+      "to": "guards",
+      "variant": "dashed"
+    },
+    {
+      "id": "apps-to-providers",
+      "from": "apps",
+      "to": "providers",
+      "variant": "dashed"
+    },
+    {
+      "id": "apps-to-ui",
+      "from": "apps",
+      "to": "ui",
+      "variant": "dashed"
+    },
+    {
+      "id": "branding-to-domain",
+      "from": "branding",
+      "to": "domain"
+    },
+    {
+      "id": "guards-to-domain",
+      "from": "guards",
+      "to": "domain"
+    },
+    {
+      "id": "providers-to-domain",
+      "from": "providers",
+      "to": "domain"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Arrows read “may depend on”",
+      "items": [
+        "Derived from ALLOWED_DEPENDENCIES (dev-tools/tools/dependency-graph.mjs)",
+        "Enforced in CI by the ESLint boundary rules"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Not drawn",
+      "items": [
+        "Apps also import @jairus/domain types; @jairus/config, repo-tools and @jairus/testing are build, lint and test support (devDependencies only)",
+        "@jairus/plugin-kit (the plugin contract) is imported by the apps and plugins and imports @jairus/domain only",
+        "apps/cli: only domain, branding, config and the providers' /cli and /provisioning entry points",
+        "Vendor SDKs live only inside the providers"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+/* Tailwind input for the design review: the stylesheet the apps import, plus the classes the
+   @jairus/ui components and these pages use (as an app's globals.css does). Sources are explicit
+   (source(none)): the generated pages next to this folder must never feed the build. */
+@import "tailwindcss" source(none);
+@import "tw-animate-css";
+@import "@jairus/ui/styles.css";
+@source "../node_modules/@jairus/ui/src";
+@source ".";

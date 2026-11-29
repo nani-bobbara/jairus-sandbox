@@ -1,0 +1,770 @@
+// component.html: the @jairus/ui design system, real components, interactive, in every palette,
+// light and dark (foundations, components, the sign-in pages, accessibility). Built by build.ts.
+import {
+  Building2,
+  Copy,
+  FileClock,
+  MoreHorizontal,
+  Mail,
+  Pencil,
+  Plus,
+  Settings,
+  ShieldCheck,
+  Trash2,
+  UserPlus,
+  UserRound,
+} from "lucide-react"
+import { useEffect, useState, type ReactNode } from "react"
+import { createRoot } from "react-dom/client"
+import {
+  AccessDenied,
+  ActionMenu,
+  Alert,
+  AuthLayout,
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  ChangePasswordForm,
+  Checkbox,
+  ConfirmDialog,
+  DisclosureContent,
+  DisclosureItem,
+  DisclosureList,
+  DisclosureTrigger,
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuShortcut,
+  DropdownMenuTrigger,
+  EmptyState,
+  ForgotPasswordForm,
+  Field,
+  IconButton,
+  Input,
+  Label,
+  PageHeader,
+  SectionCard,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  ResetPasswordForm,
+  SignInForm,
+  SignUpForm,
+  Sheet,
+  SheetBody,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  Skeleton,
+  StatCard,
+  StatGroup,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+  toast,
+  TooltipProvider,
+  cn,
+  initialsOf,
+} from "@jairus/ui"
+import { COLOR_TOKENS, contrastReport, CONTROL, DEFAULT_PALETTE, TYPE_SCALE } from "@jairus/ui/theme"
+import { boot, Brand, DeviceStage, Frame, SettingsBar, useSettings } from "./kit"
+
+/** Every contrast check, per palette: computed once, by the same generator the CSS comes from. */
+const REPORT = contrastReport()
+
+/** Static class names (Tailwind only generates classes it can see written out). */
+const TYPE_CLASS = { xs: "text-xs", sm: "text-sm", base: "text-base", lg: "text-lg", xl: "text-xl", "2xl": "text-2xl", "3xl": "text-3xl", "4xl": "text-4xl", "5xl": "text-5xl" }
+const demoSignIn = async () => ({ error: "Invalid email or password", values: { email: "ana@acme.test" } })
+const demoChange = async () => ({ notice: "Password changed. Other devices were signed out." })
+
+const Section = ({ title, description, children }: { title: string; description?: string; children: ReactNode }) => (
+  <section className="grid grid-cols-1 gap-4">
+    <div className="grid gap-1">
+      <h2 className="font-heading text-2xl font-semibold">{title}</h2>
+      {description ? <p className="max-w-prose text-muted-foreground">{description}</p> : null}
+    </div>
+    {children}
+  </section>
+)
+
+// ── Foundations ──────────────────────────────────────────────────────────────────────
+function Swatch({ token }: { token: string }) {
+  const [value, setValue] = useState("")
+  useEffect(() => {
+    const read = () => setValue(getComputedStyle(document.documentElement).getPropertyValue(`--${token}`).trim())
+    read()
+    const observer = new MutationObserver(read)
+    observer.observe(document.documentElement, { attributes: true })
+    return () => observer.disconnect()
+  }, [token])
+  return (
+    <div className="grid gap-1.5">
+      <div className="h-12 rounded-md border" style={{ background: `var(--${token})` }} />
+      <p className="font-mono text-xs [overflow-wrap:anywhere] text-foreground">{token}</p>
+      <p className="truncate font-mono text-xs text-muted-foreground">{value}</p>
+    </div>
+  )
+}
+
+function Foundations() {
+  return (
+    <div className="grid gap-12">
+      <Section title="Colour tokens" description="Every palette defines all of these, in light and dark, from one tonal ladder.">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6">
+          {COLOR_TOKENS.filter((t) => t !== "shadow-color").map((t) => (
+            <Swatch key={t} token={t} />
+          ))}
+        </div>
+      </Section>
+      <Section title="Type scale" description="14px body for product UI; heading typeface for titles. Line height and tracking are part of each step.">
+        <Card className="gap-0 py-2">
+          {Object.entries(TYPE_SCALE)
+            .reverse()
+            .map(([step, t]) => (
+              <div key={step} className="flex items-baseline gap-6 border-b px-6 py-3 last:border-0">
+                <span className="grid w-24 shrink-0 font-mono text-xs text-muted-foreground">
+                  <span>text-{step}</span>
+                  <span>
+                    {Math.round(t.size * 16)}/{Math.round(t.line * 16)}
+                  </span>
+                </span>
+                <span className={cn(TYPE_CLASS[step as keyof typeof TYPE_CLASS], ["2xl", "3xl", "4xl", "5xl", "xl"].includes(step) && "font-heading font-semibold", "truncate")}>
+                  {["2xl", "3xl", "4xl", "5xl"].includes(step) ? "Organizations grow here" : "Invite your team and manage billing in one place."}
+                </span>
+              </div>
+            ))}
+        </Card>
+        <p className="font-mono text-sm text-muted-foreground">Mono: 4242 4242 4242 4242 · INV-2030-0042 · 7f3c2a9e</p>
+      </Section>
+      <Section title="Control heights" description="Every button, field, select and icon button uses one of these heights (scaled by density).">
+        <div className="flex flex-wrap items-end gap-4">
+          {(Object.keys(CONTROL) as (keyof typeof CONTROL)[]).map((size) => (
+            <div key={size} className="grid justify-items-center gap-2">
+              <Button size={size}>Button {size}</Button>
+              <span className="font-mono text-xs text-muted-foreground">
+                {size} · {CONTROL[size] * 4}px
+              </span>
+            </div>
+          ))}
+        </div>
+      </Section>
+      <Section title="Radius and elevation">
+        <div className="flex flex-wrap gap-6">
+          {["rounded-sm", "rounded-md", "rounded-lg", "rounded-xl"].map((r, i) => (
+            <div key={r} className={`grid size-28 place-items-center border bg-card ${r} ${["shadow-xs", "shadow-sm", "shadow-md", "shadow-lg"][i]}`}>
+              <span className="text-center font-mono text-xs text-muted-foreground">
+                {r}
+                <br />
+                {["shadow-xs", "shadow-sm", "shadow-md", "shadow-lg"][i]}
+              </span>
+            </div>
+          ))}
+        </div>
+      </Section>
+    </div>
+  )
+}
+
+// ── Components ───────────────────────────────────────────────────────────────────────
+function Components() {
+  return (
+    <div className="grid gap-12">
+      <Section title="Buttons" description="Primary for the one main action per view; outline and ghost for the rest; destructive only for irreversible actions.">
+        <div className="grid gap-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button>Primary</Button>
+            <Button variant="secondary">Secondary</Button>
+            <Button variant="outline">Outline</Button>
+            <Button variant="ghost">Ghost</Button>
+            <Button variant="destructive">Delete</Button>
+            <Button variant="link">Link</Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button>
+              <Plus /> New organization
+            </Button>
+            <Button loading>Saving</Button>
+            <Button disabled>Disabled</Button>
+            <Button variant="outline" size="sm">
+              <Mail /> Resend
+            </Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <IconButton icon={<Pencil />} label="Edit" />
+            <IconButton icon={<UserPlus />} label="Invite member" variant="primary" />
+            <IconButton icon={<UserPlus />} label="Sending invitation" variant="primary" showLabel loading />
+            <IconButton icon={<Settings />} label="Settings" variant="outline" />
+            <IconButton icon={<Trash2 />} label="Delete" variant="destructive" />
+            <span className="text-sm text-muted-foreground">Icon buttons: the member-space standard; primary and submit actions show their label from sm up, the rest give it on hover.</span>
+          </div>
+        </div>
+      </Section>
+
+      <Section title="Forms" description="Fields share the control scale; the border meets 3:1; errors are linked to their field.">
+        <Card>
+          <CardContent className="grid gap-5 sm:grid-cols-2">
+            <Field name="org" label="Organization name" description="Shown to everyone you invite.">
+              {(p) => <Input defaultValue="Acme Industries" {...p} />}
+            </Field>
+            <Field name="email" label="Billing email" error="Enter a valid email address">
+              {(p) => <Input type="email" defaultValue="billing@acme" {...p} />}
+            </Field>
+            <div className="grid gap-1.5">
+              <Label>Role</Label>
+              <Select defaultValue="member">
+                <SelectTrigger aria-label="Role">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="member">Member</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Field name="search" label="Small field">
+              {(p) => <Input size="sm" placeholder="Search members" {...p} />}
+            </Field>
+            <Field name="notes" label="Notes" className="sm:col-span-2">
+              {(p) => <Textarea placeholder="Anything the team should know" {...p} />}
+            </Field>
+            <div className="flex items-center gap-2">
+              <Checkbox id="c1" defaultChecked />
+              <Label htmlFor="c1" className="font-normal">
+                Email me a weekly summary
+              </Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch id="s1" defaultChecked />
+              <Label htmlFor="s1" className="font-normal">
+                Two-step verification
+              </Label>
+            </div>
+          </CardContent>
+        </Card>
+      </Section>
+
+      <Section
+        title="Status"
+        description="Status badges carry a fixed hue in every palette, and the words carry the meaning. Plans and roles are not status: outline badges, so a primary-coloured palette never makes Pro look like Active."
+      >
+        <div className="flex flex-wrap gap-2">
+          <Badge variant="success">Active</Badge>
+          <Badge variant="warning">Past due</Badge>
+          <Badge variant="info">Trial</Badge>
+          <Badge variant="destructive">Canceled</Badge>
+          <Badge>Draft</Badge>
+          <Badge variant="outline">Pro</Badge>
+          <Badge variant="outline">Owner</Badge>
+        </div>
+        <div className="grid items-start gap-3 lg:grid-cols-2">
+          <Alert variant="info" title="Your trial ends in 6 days">
+            Choose a plan to keep your workspace.
+          </Alert>
+          <Alert variant="success" title="Invitation sent">
+            Ben will get an email with a link that expires in 7 days.
+          </Alert>
+          <Alert variant="warning" title="Payment failed">
+            Update your card to avoid interruption.
+          </Alert>
+          <Alert variant="destructive" title="Couldn't delete the organization" action={<Button size="sm" variant="outline">Try again</Button>}>
+            The billing provider didn&apos;t respond.
+          </Alert>
+        </div>
+      </Section>
+
+      <Section title="Overlays" description="Menus, dialogs, tooltips and toasts share one surface.">
+        <div className="flex flex-wrap items-center gap-3">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline">Open dialog</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Rename organization</DialogTitle>
+                <DialogDescription>Members see the new name immediately.</DialogDescription>
+              </DialogHeader>
+              <Field name="name" label="Name">
+                {(p) => <Input defaultValue="Acme Industries" {...p} />}
+              </Field>
+              <DialogFooter>
+                <Button variant="outline">Cancel</Button>
+                <Button>Save</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <ConfirmDialog
+            trigger={<IconButton icon={<Trash2 />} label="Delete organization" variant="outline" />}
+            title="Delete Acme Industries?"
+            description="Members lose access at once. You can restore it within 14 days."
+            confirmLabel="Delete organization"
+            destructive
+            onConfirm={() => new Promise((r) => setTimeout(r, 900))}
+          />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">Menu</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuLabel>Member</DropdownMenuLabel>
+              <DropdownMenuItem>
+                <Pencil /> Change role <DropdownMenuShortcut>⌘R</DropdownMenuShortcut>
+              </DropdownMenuItem>
+              <DropdownMenuItem>
+                <Mail /> Resend invitation
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem variant="destructive">
+                <Trash2 /> Remove from organization
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Button variant="outline" onClick={() => toast.success("Changes saved", { description: "Your organization settings are up to date." })}>
+            Show toast
+          </Button>
+        </div>
+      </Section>
+
+      <Section title="Cards, tabs, avatars, loading">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Card>
+            <CardHeader>
+              <CardTitle>Plan</CardTitle>
+              <CardDescription>Billed monthly · renews 1 Feb</CardDescription>
+              <CardAction>
+                <Badge variant="outline">Pro</Badge>
+              </CardAction>
+            </CardHeader>
+            <CardContent className="grid gap-1">
+              <p className="font-heading text-3xl font-semibold tabular-nums">$49</p>
+              <p className="text-muted-foreground">per month, 10 seats included</p>
+            </CardContent>
+            <CardFooter className="border-t">
+              <Button variant="outline">Manage billing</Button>
+            </CardFooter>
+          </Card>
+          <Card>
+            <CardContent>
+              <Tabs defaultValue="members">
+                <TabsList>
+                  <TabsTrigger value="members">Members</TabsTrigger>
+                  <TabsTrigger value="invites">Invitations</TabsTrigger>
+                  <TabsTrigger value="audit">Audit</TabsTrigger>
+                </TabsList>
+                <TabsContent value="members" className="flex items-center gap-3">
+                  {["Ana Silva", "Ben Okafor", "Chen Wei"].map((n) => (
+                    <Avatar key={n} name={n} initials={initialsOf(n)} />
+                  ))}
+                </TabsContent>
+                <TabsContent value="invites" className="text-muted-foreground">
+                  2 pending invitations.
+                </TabsContent>
+                <TabsContent value="audit" className="grid gap-2">
+                  <Skeleton className="h-4 w-3/4" />
+                  <Skeleton className="h-4 w-1/2" />
+                  <Skeleton className="h-4 w-2/3" />
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+        </div>
+      </Section>
+
+      <Section
+        title="Page sections"
+        description="A long page as cards on desktop; on a phone in Mobile app mode each section collapses from its header, like native settings."
+      >
+        <div className="grid gap-4">
+          <SectionCard title="Profile" description="How other members see you.">
+            <Field name="display-name" label="Display name">
+              {(p) => <Input {...p} defaultValue="Ana Silva" />}
+            </Field>
+          </SectionCard>
+          <SectionCard
+            title="Danger zone"
+            description="Leave or delete this organization."
+            defaultOpen={false}
+            className="border-destructive/40"
+            action={
+              <ConfirmDialog
+                trigger={<IconButton icon={<Trash2 />} label="Delete organization" variant="destructive" />}
+                title="Delete Acme Industries?"
+                description="Members lose access at once. You can restore it within 14 days."
+                confirmLabel="Delete organization"
+                destructive
+                onConfirm={() => new Promise((r) => setTimeout(r, 900))}
+              />
+            }
+          >
+            <p className="text-muted-foreground">Deleting removes every member's access after a 14-day grace period.</p>
+          </SectionCard>
+        </div>
+      </Section>
+      <Section
+        title="Sheets and action menus"
+        description="Switch to Mobile app mode and narrow the window (or use a phone): dialogs become bottom sheets you can swipe away, and action menus become action sheets."
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="outline">Open a bottom sheet</Button>
+            </SheetTrigger>
+            <SheetContent>
+              <SheetHeader>
+                <SheetTitle>Filter members</SheetTitle>
+                <SheetDescription>Swipe the handle down to close, or press Escape.</SheetDescription>
+              </SheetHeader>
+              <SheetBody className="grid gap-3">
+                {["Owners", "Admins", "Members", "Invited"].map((role) => (
+                  <label key={role} className="flex items-center gap-3 text-base">
+                    <Checkbox defaultChecked={role !== "Invited"} />
+                    {role}
+                  </label>
+                ))}
+              </SheetBody>
+              <SheetFooter>
+                <SheetClose asChild>
+                  <Button>Show results</Button>
+                </SheetClose>
+              </SheetFooter>
+            </SheetContent>
+          </Sheet>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline">Open a dialog</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Rename organization</DialogTitle>
+                <DialogDescription>On a phone in app mode this is a bottom sheet.</DialogDescription>
+              </DialogHeader>
+              <Input defaultValue="Acme Industries" aria-label="Organization name" />
+              <DialogFooter>
+                <Button>Save</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <ActionMenu
+            trigger={<IconButton icon={<MoreHorizontal />} label="Actions for Ana Silva" variant="outline" />}
+            label="Ana Silva"
+            items={[
+              { label: "Change role", icon: <ShieldCheck />, onSelect: () => toast("Change role") },
+              { label: "Open profile", icon: <UserRound />, href: "#" },
+              { label: "Remove member", icon: <Trash2 />, destructive: true, onSelect: () => toast("Removed") },
+            ]}
+          />
+        </div>
+      </Section>
+      <Section title="States" description="What a page shows when a list is empty, and when a permission check fails.">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
+          <Card>
+            <EmptyState icon={<FileClock />} title="No matching events" description="Try another action name or clear the search." />
+          </Card>
+          <Card>
+            <AccessDenied action={<Button variant="outline">Back to overview</Button>} />
+          </Card>
+        </div>
+      </Section>
+      <Section
+        title="Disclosure (expandable rows)"
+        description="Scan first, open on demand: operations, skills, settings groups, FAQs. Tone carries meaning (warning = needs attention, destructive = failed); on phones the description wraps under the title."
+      >
+        <DisclosureList type="single" collapsible defaultValue="invite">
+          {[
+            {
+              value: "invite",
+              tag: "POST",
+              tone: "primary" as const,
+              title: "Invite a member",
+              description: "Sends an invitation email; the invitee joins with the role you choose (never as owner).",
+              meta: <Badge variant="outline">owner, admin</Badge>,
+              command: "POST /orgs/{orgId}/invitations",
+              detail: "The link expires after 7 days. Inviting the same address again replaces the earlier link.",
+              fields: [
+                ["orgId", "The organization, from the URL; checked against your memberships"],
+                ["email", "Who to invite; an existing member is refused"],
+                ["role", "member or admin (ownership is transferred, never invited)"],
+              ],
+            },
+            {
+              value: "members",
+              tag: "GET",
+              tone: "default" as const,
+              title: "List members",
+              description: "Every member of the organization with their role and status, newest first, 25 per page.",
+              meta: <Badge variant="outline">any member</Badge>,
+              command: "GET /orgs/{orgId}/members?page=1",
+              detail: "People who have not accepted yet appear with the status Invited.",
+              fields: [
+                ["page", "Page number, from 1"],
+                ["q", "Optional: matches name or email"],
+              ],
+            },
+            {
+              value: "transfer",
+              tag: "PATCH",
+              tone: "warning" as const,
+              title: "Transfer ownership",
+              description: "Promotes the new owner before demoting you, so the organization is never left without one.",
+              meta: <Badge variant="warning">confirms first</Badge>,
+              command: "PATCH /orgs/{orgId}/owner",
+              detail: "You confirm by typing the organization's name, and stay an admin afterwards.",
+              fields: [["newOwnerId", "An existing admin of the organization"]],
+            },
+            {
+              value: "webhook",
+              tag: "Failed",
+              tone: "destructive" as const,
+              title: "Billing webhook",
+              description: "Last delivery was rejected: the signature did not match. Stripe retries for three days.",
+              meta: <Badge variant="destructive">3 failures</Badge>,
+              command: "POST /api/webhooks/stripe",
+              detail: "Check that the deployment's webhook secret matches the endpoint in Stripe, then resend the event from Stripe.",
+              fields: [["stripe-signature", "The header Stripe signs each delivery with, checked against the endpoint secret"]],
+            },
+          ].map((op) => (
+            <DisclosureItem key={op.value} value={op.value} tone={op.tone}>
+              <DisclosureTrigger tag={op.tag} title={op.title} description={op.description} meta={op.meta} />
+              <DisclosureContent>
+                <p className="max-w-prose text-muted-foreground">{op.detail}</p>
+                <div className="flex items-center gap-2 rounded-md border bg-muted px-3 py-2 font-mono text-sm">
+                  <span className="min-w-0 flex-1 truncate">{op.command}</span>
+                  <IconButton icon={<Copy />} label="Copy" size="xs" onClick={() => toast("Copied")} />
+                </div>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Field</TableHead>
+                      <TableHead>What it means</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {op.fields.map(([name, meaning]) => (
+                      <TableRow key={name}>
+                        <TableCell className="font-mono text-sm">{name}</TableCell>
+                        <TableCell>{meaning}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </DisclosureContent>
+            </DisclosureItem>
+          ))}
+        </DisclosureList>
+      </Section>
+    </div>
+  )
+}
+
+// ── Sign-in: the auth pages ──────────────────────────────────────────────────────────────
+const demoForgot = async (_: unknown, data: FormData) => ({
+  notice: `If ${String(data.get("email") || "that address")} has an account, a reset link is on its way. It expires in 1 hour.`,
+  values: { email: String(data.get("email") ?? "") },
+})
+const demoReset = async () => ({ notice: "Your password was changed, and every other device was signed out." })
+const demoSocial = async (data: FormData) => {
+  toast(`Redirecting to ${data.get("provider") === "google" ? "Google" : "GitHub"}…`)
+}
+const AUTH_ASIDE = {
+  headline: "Everything your members need, in one calm place.",
+  points: ["Invite your team in seconds", "Plans and billing that just work", "Secure by default, on every device"],
+  quote: { text: "We moved our whole membership over in an afternoon. Our members noticed only that it got faster.", author: "Dana Ruiz", role: "COO, Northwind" },
+}
+const LEGAL = (
+  <>
+    By continuing you agree to the <a className="underline underline-offset-2 hover:text-foreground" href="#">Terms</a> and{" "}
+    <a className="underline underline-offset-2 hover:text-foreground" href="#">Privacy policy</a>.
+  </>
+)
+
+function AuthPattern() {
+  const brand = <Brand name="Acme" mark={<Building2 />} />
+  return (
+    <div className="grid gap-8">
+      <Frame scroll>
+        <AuthLayout
+          className="min-h-full"
+          brand={brand}
+          title="Welcome back"
+          description="Sign in to your Acme workspace."
+          aside={AUTH_ASIDE}
+          legal={LEGAL}
+          footer={
+            <>
+              New to Acme?{" "}
+              <a className="font-medium text-primary hover:underline" href="#">
+                Create an account
+              </a>
+            </>
+          }
+        >
+          <SignInForm action={demoSignIn} forgotPasswordHref="#" social={{ providers: ["google"], action: demoSocial }} />
+        </AuthLayout>
+      </Frame>
+      <div className="grid items-start gap-8 lg:grid-cols-3">
+        <Frame className="h-auto">
+          <AuthLayout className="min-h-0" brand={brand} title="Create your account" description="Free for your first three seats." legal={LEGAL}>
+            <SignUpForm action={async () => ({})} social={{ providers: ["google"], action: demoSocial }} />
+          </AuthLayout>
+        </Frame>
+        <Frame className="h-auto">
+          <AuthLayout className="min-h-0" brand={brand} title="Reset your password" description="We'll email you a link to choose a new one.">
+            <ForgotPasswordForm action={demoForgot} signInHref="#" />
+          </AuthLayout>
+        </Frame>
+        <Frame className="h-auto">
+          <AuthLayout className="min-h-0" brand={brand} title="Choose a new password" description="For ana@acme.test.">
+            <ResetPasswordForm action={demoReset} token="demo" signInHref="#" />
+          </AuthLayout>
+        </Frame>
+      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Change password</CardTitle>
+          <CardDescription>Inside the account page (a member space).</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ChangePasswordForm action={demoChange} />
+        </CardContent>
+      </Card>
+    </div>
+  )
+}
+
+// ── Accessibility report ────────────────────────────────────────────────────────────────
+function Report() {
+  const [palette, setPalette] = useState(document.documentElement.dataset.palette ?? DEFAULT_PALETTE)
+  useEffect(() => {
+    const observer = new MutationObserver(() => setPalette(document.documentElement.dataset.palette ?? DEFAULT_PALETTE))
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-palette"] })
+    return () => observer.disconnect()
+  }, [])
+  const report = REPORT[palette]!
+  return (
+    <Section
+      title={`${report.label}: contrast`}
+      description={`${report.story} ${report.preset ? `Character from tweakcn "${report.preset}".` : "An original palette."} ${report.adjustments} safety-net adjustments: every tone comes from the ladder. Text needs 4.5:1, component boundaries and focus 3:1 (WCAG 2.2 AA).`}
+    >
+      <StatGroup>
+        <StatCard label="Checks" value={report.checks.length} hint="light and dark" />
+        <StatCard label="Failures" value={report.checks.filter((r) => r.ratio < r.min).length} />
+        <StatCard label="Safety-net adjustments" value={report.adjustments} />
+      </StatGroup>
+      <DisclosureList type="single" collapsible>
+        <DisclosureItem value="rows">
+          <DisclosureTrigger tag="AA" title="Every contrast pair" description="Each text and part against each surface it sits on, with its ratio." />
+          <DisclosureContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Mode</TableHead>
+                  <TableHead>Text or part</TableHead>
+                  <TableHead>On</TableHead>
+                  <TableHead className="text-right">Ratio</TableHead>
+                  <TableHead className="text-right">Needs</TableHead>
+                  <TableHead>Result</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {report.checks.map((r, i) => (
+                  <TableRow key={i}>
+                    <TableCell>{r.mode}</TableCell>
+                    <TableCell className="font-mono text-sm">{r.fg}</TableCell>
+                    <TableCell className="font-mono text-sm">{r.bg}</TableCell>
+                    <TableCell className="text-right tabular-nums">{r.ratio.toFixed(2)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{r.min}</TableCell>
+                    <TableCell>
+                      <Badge variant={r.ratio >= r.min ? "success" : "destructive"}>{r.ratio >= r.min ? "Pass" : "Fail"}</Badge>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </DisclosureContent>
+        </DisclosureItem>
+      </DisclosureList>
+    </Section>
+  )
+}
+
+/** The page content: the review tabs. Rendered directly on desktop, and inside the device frame. */
+function Review({ tab, setTab }: { tab: string; setTab: (tab: string) => void }) {
+  return (
+    <div className="mx-auto grid max-w-content-max grid-cols-1 gap-8 px-4 py-10 sm:px-6">
+      {/* In a <section>, so this page's header is not a second "banner" next to the app frames'. */}
+      <section>
+        <PageHeader
+          title="Design system review"
+          description="Real @jairus/ui components. Switch device, palette, mode, radius, density and mobile mode above; everything below follows."
+        />
+      </section>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList>
+          <TabsTrigger value="foundations">Foundations</TabsTrigger>
+          <TabsTrigger value="components">Components</TabsTrigger>
+          <TabsTrigger value="auth">Sign-in</TabsTrigger>
+          <TabsTrigger value="a11y">Accessibility</TabsTrigger>
+        </TabsList>
+        <TabsContent value="foundations" className="pt-6">
+          <Foundations />
+        </TabsContent>
+        <TabsContent value="components" className="pt-6">
+          <Components />
+        </TabsContent>
+        <TabsContent value="auth" className="pt-6">
+          <AuthPattern />
+        </TabsContent>
+        <TabsContent value="a11y" className="pt-6">
+          <Report />
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
+
+// The pages of the apps are in portal.html and admin.html; every tab here follows the mobile mode.
+const appMode = () => true
+const { initial, embedded } = boot({ tab: "components" }, appMode)
+
+function App() {
+  const [settings, set] = useSettings(initial, embedded, appMode)
+  const review = <Review tab={settings.tab} setTab={(tab) => set({ tab })} />
+  return (
+    <TooltipProvider>
+      {embedded ? null : <SettingsBar title="@jairus/ui" settings={settings} set={set} />}
+      {embedded || settings.device === "desktop" ? review : <DeviceStage settings={settings} />}
+    </TooltipProvider>
+  )
+}
+
+createRoot(document.getElementById("root")!).render(<App />)
