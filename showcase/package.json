@@ -1,5 +1,5 @@
 {
-  "name": "design-review",
+  "name": "showcase",
   "version": "0.0.0",
   "private": true,
   "description": "The design system page (component.html) and app mocks (portal.html, admin.html), built from @jairus/ui's public entry points. Never published.",
@@ -11,13 +11,13 @@
     "test:ui": "tsx build.ts && playwright test"
   },
   "dependencies": {
-    "@jairus/ui": "file:../../jairus-packages/packages/ui",
+    "@jairus/ui": "link:../../jairus-packages/packages/ui",
     "lucide-react": "1.77.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@jairus/config": "file:../../jairus-packages/packages/config",
+    "@jairus/tooling": "link:../../jairus-packages/packages/tooling",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "1.65.1",
     "@tailwindcss/cli": "4.3.5",

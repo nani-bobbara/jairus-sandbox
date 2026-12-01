@@ -1,10 +1,17 @@
 // component.html: the @jairus/ui design system, real components, interactive, in every palette,
 // light and dark (foundations, components, the sign-in pages, accessibility). Built by build.ts.
 import {
+  Bold,
   Building2,
+  ChevronsUpDown,
   Copy,
   FileClock,
+  Italic,
+  LayoutGrid,
+  LayoutList,
+  ListFilter,
   MoreHorizontal,
+  Underline,
   Mail,
   Pencil,
   Plus,
@@ -33,6 +40,9 @@ import {
   CardTitle,
   ChangePasswordForm,
   Checkbox,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   ConfirmDialog,
   DisclosureContent,
   DisclosureItem,
@@ -55,10 +65,21 @@ import {
   EmptyState,
   ForgotPasswordForm,
   Field,
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
   IconButton,
   Input,
   Label,
   PageHeader,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+  Progress,
+  RadioGroup,
+  RadioGroupItem,
+  ScrollArea,
   SectionCard,
   Select,
   SelectContent,
@@ -78,6 +99,7 @@ import {
   SheetTitle,
   SheetTrigger,
   Skeleton,
+  Slider,
   StatCard,
   StatGroup,
   Switch,
@@ -92,11 +114,16 @@ import {
   TabsList,
   TabsTrigger,
   Textarea,
+  Toggle,
+  ToggleGroup,
+  ToggleGroupItem,
   toast,
   TooltipProvider,
   cn,
   initialsOf,
+  NavigationProvider,
 } from "@jairus/ui"
+import ReviewLink from "./shims/link"
 import { COLOR_TOKENS, contrastReport, CONTROL, DEFAULT_PALETTE, TYPE_SCALE } from "@jairus/ui/theme"
 import { boot, Brand, DeviceStage, Frame, SettingsBar, useSettings } from "./kit"
 
@@ -273,6 +300,9 @@ function Components() {
           </CardContent>
         </Card>
       </Section>
+
+      <ChoiceAndRange />
+      <PopoversAndRegions />
 
       <Section
         title="Status"
@@ -586,6 +616,266 @@ function Components() {
   )
 }
 
+// ── Choice, range and progress; popovers, previews and regions ──────────────────────────
+const ROLE_CHOICES = [
+  { value: "member", label: "Member", hint: "Uses the workspace; sees the team." },
+  { value: "admin", label: "Admin", hint: "Also invites and manages members." },
+]
+
+function ChoiceAndRange() {
+  const [seats, setSeats] = useState([4])
+  const [price, setPrice] = useState([20, 80])
+  const [view, setView] = useState("list")
+  return (
+    <Section
+      title="Choice, range and progress"
+      description="A radio group for 2–5 visible options (a Select for more); a toggle group for a view or a format; a slider where the position matters more than the exact number; progress for work with a known end."
+    >
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Radio group</CardTitle>
+            <CardDescription>Each option shows what it means, so nobody has to open a menu to compare.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <RadioGroup aria-label="Role" defaultValue="member" className="gap-2">
+              {ROLE_CHOICES.map((r) => (
+                <Label
+                  key={r.value}
+                  htmlFor={`rg-${r.value}`}
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent/40"
+                >
+                  <RadioGroupItem id={`rg-${r.value}`} value={r.value} className="mt-0.5" />
+                  <span className="grid gap-0.5">
+                    <span className="font-medium">{r.label}</span>
+                    <span className="text-sm text-muted-foreground">{r.hint}</span>
+                  </span>
+                </Label>
+              ))}
+            </RadioGroup>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Toggle and toggle group</CardTitle>
+            <CardDescription>Pressed stays pressed. Single picks one view; multiple sets independent options.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <div className="flex flex-wrap items-center gap-3">
+              <ToggleGroup type="single" variant="outline" aria-label="View" value={view} onValueChange={(v) => v && setView(v)}>
+                <ToggleGroupItem value="list" aria-label="List view">
+                  <LayoutList />
+                </ToggleGroupItem>
+                <ToggleGroupItem value="grid" aria-label="Grid view">
+                  <LayoutGrid />
+                </ToggleGroupItem>
+              </ToggleGroup>
+              <span className="text-sm text-muted-foreground">Showing a {view}</span>
+            </div>
+            <ToggleGroup type="multiple" aria-label="Formatting" defaultValue={["bold"]}>
+              <ToggleGroupItem value="bold" aria-label="Bold">
+                <Bold />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="italic" aria-label="Italic">
+                <Italic />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="underline" aria-label="Underline">
+                <Underline />
+              </ToggleGroupItem>
+            </ToggleGroup>
+            <div className="flex flex-wrap items-center gap-2">
+              <Toggle size="sm" variant="outline" aria-label="Only failures">
+                Only failures
+              </Toggle>
+              <Toggle variant="outline">Unread</Toggle>
+              <Toggle size="lg" variant="outline" disabled>
+                Archived
+              </Toggle>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Slider</CardTitle>
+            <CardDescription>One value, or a range with a name on each thumb. The number sits beside it.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-6">
+            <div className="grid gap-3">
+              <div className="flex items-center justify-between">
+                <Label id="seats-label">Seats</Label>
+                <span className="tabular-nums text-muted-foreground">{seats[0]} of 10</span>
+              </div>
+              <Slider aria-labelledby="seats-label" value={seats} onValueChange={setSeats} min={1} max={10} />
+            </div>
+            <div className="grid gap-3">
+              <div className="flex items-center justify-between">
+                <Label>Price range</Label>
+                <span className="tabular-nums text-muted-foreground">
+                  ${price[0]} – ${price[1]}
+                </span>
+              </div>
+              <Slider value={price} onValueChange={setPrice} thumbLabels={["Minimum price", "Maximum price"]} step={5} />
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Progress</CardTitle>
+            <CardDescription>A determinate bar when the end is known; an indeterminate one when it is not.</CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-5">
+            {[
+              { label: "Seats used", value: 4, max: 10, note: "4 of 10" },
+              { label: "Setup", value: 3, max: 4, note: "3 of 4 steps" },
+              { label: "Storage", value: 92, max: 100, note: "92%" },
+            ].map((p) => (
+              <div key={p.label} className="grid gap-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium">{p.label}</span>
+                  <span className="tabular-nums text-muted-foreground">{p.note}</span>
+                </div>
+                <Progress aria-label={p.label} value={p.value} max={p.max} />
+              </div>
+            ))}
+            <div className="grid gap-2">
+              <span className="text-sm font-medium">Importing members…</span>
+              <Progress aria-label="Importing members" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    </Section>
+  )
+}
+
+const FEED = [
+  "Plan override granted: Pro, 30 days",
+  "Subscriber viewed: Acme Industries",
+  "Staff role granted: support",
+  "User suspended: spam@example.test",
+  "Organization deleted: Umbrella Corp",
+  "Signed in: Sam Patel",
+  "Invitation accepted: chen@acme.test",
+  "Member removed: old@acme.test",
+]
+
+function PopoversAndRegions() {
+  return (
+    <Section
+      title="Popovers, previews and regions"
+      description="A popover holds a short task beside its trigger (filters, a quick form); a hover card previews what a link leads to and is never the only way there; a scroll area keeps a long list inside its card; a collapsible hides what most people never need."
+    >
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle>Popover</CardTitle>
+            <CardDescription>Focus moves in, Escape returns it to the trigger.</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap items-center gap-3">
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline">
+                  <ListFilter /> Filters
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" aria-label="Filters" className="grid gap-4">
+                <div className="grid gap-1">
+                  <p className="font-medium">Filter members</p>
+                  <p className="text-sm text-muted-foreground">Show only some roles.</p>
+                </div>
+                {["Owner", "Admin", "Member"].map((r) => (
+                  <div key={r} className="flex items-center gap-2">
+                    <Checkbox id={`pf-${r}`} defaultChecked />
+                    <Label htmlFor={`pf-${r}`} className="font-normal">
+                      {r}
+                    </Label>
+                  </div>
+                ))}
+                <div className="flex justify-end gap-2">
+                  <PopoverClose asChild>
+                    <Button size="sm" variant="ghost">
+                      Reset
+                    </Button>
+                  </PopoverClose>
+                  <PopoverClose asChild>
+                    <Button size="sm">Apply</Button>
+                  </PopoverClose>
+                </div>
+              </PopoverContent>
+            </Popover>
+            <span className="text-sm text-muted-foreground">
+              Hover or focus{" "}
+              <HoverCard openDelay={200}>
+                <HoverCardTrigger href="#" className="font-medium text-foreground underline underline-offset-4" onClick={(e) => e.preventDefault()}>
+                  Ana Silva
+                </HoverCardTrigger>
+                <HoverCardContent className="grid gap-3">
+                  <div className="flex items-center gap-3">
+                    <Avatar name="Ana Silva" initials={initialsOf("Ana Silva")} />
+                    <div className="grid leading-tight">
+                      <span className="font-medium">Ana Silva</span>
+                      <span className="text-sm text-muted-foreground">ana@acme.test</span>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Badge variant="outline">Owner</Badge>
+                    <Badge variant="success">Active</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground">Joined March 2030</p>
+                </HoverCardContent>
+              </HoverCard>{" "}
+              for a preview.
+            </span>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Scroll area</CardTitle>
+            <CardDescription>Themed scrollbars; the region is named and focusable, so the keyboard can scroll it.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ScrollArea className="h-44 rounded-md border" tabIndex={0} role="region" aria-label="Recent activity">
+              <ul className="grid divide-y">
+                {FEED.map((item) => (
+                  <li key={item} className="px-3 py-2 text-sm">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Collapsible</CardTitle>
+            <CardDescription>One region behind its own trigger. For a list of expandable rows, use Disclosure.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Collapsible className="grid gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <span className="font-medium">Webhook delivery</span>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="sm">
+                    <ChevronsUpDown /> Advanced options
+                  </Button>
+                </CollapsibleTrigger>
+              </div>
+              <CollapsibleContent className="grid gap-4 sm:grid-cols-2">
+                <Field name="retries" label="Retries" description="Attempts before an event is marked failed.">
+                  {(p) => <Input type="number" defaultValue={3} {...p} />}
+                </Field>
+                <Field name="timeout" label="Timeout (seconds)">
+                  {(p) => <Input type="number" defaultValue={10} {...p} />}
+                </Field>
+              </CollapsibleContent>
+            </Collapsible>
+          </CardContent>
+        </Card>
+      </div>
+    </Section>
+  )
+}
+
 // ── Sign-in: the auth pages ──────────────────────────────────────────────────────────────
 const demoForgot = async (_: unknown, data: FormData) => ({
   notice: `If ${String(data.get("email") || "that address")} has an account, a reset link is on its way. It expires in 1 hour.`,
@@ -767,4 +1057,9 @@ function App() {
   )
 }
 
-createRoot(document.getElementById("root")!).render(<App />)
+// The components link through the review page's stand-in (it announces the path instead of leaving).
+createRoot(document.getElementById("root")!).render(
+  <NavigationProvider link={ReviewLink} usePathname={() => ""}>
+    <App />
+  </NavigationProvider>,
+)

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, type ReactNode } from "react"
 import { createRoot } from "react-dom/client"
 import {
+  NavigationProvider,
   IconButton,
   Select,
   SelectContent,
@@ -18,6 +19,7 @@ import {
   type ButtonProps,
   type PrimaryAction,
 } from "@jairus/ui"
+import ReviewLink from "../shims/link"
 import { boot, DeviceStage, SettingsBar, useSettings, type AppModeRule, type Settings } from "../kit"
 
 export interface Screen {
@@ -40,6 +42,13 @@ export function Act({ icon, label, variant = "outline", size, ...props }: { icon
 /** A page's primary action for <PageHeader {...useHeaderAction(action)} />. */
 export function useHeaderAction(action: PrimaryAction | null) {
   return action ? { primaryAction: action } : {}
+}
+
+/** Form-heavy pages (settings, profile): one readable column instead of the full content width, so
+ *  fields stay a comfortable length on wide screens. The list and dashboard pages keep the full width.
+ *  (A `content-narrow` size token in @jairus/ui would replace the Tailwind step used here.) */
+export function FormColumn({ children }: { children: ReactNode }) {
+  return <div className="grid w-full max-w-3xl grid-cols-1 gap-6">{children}</div>
 }
 
 /** Something the mock shows that the starter cannot do yet: a missing use case or component. */
@@ -120,7 +129,12 @@ export function mount(options: {
     )
   }
 
-  createRoot(document.getElementById("root")!).render(<Mock />)
+  // The components link through the review page's stand-in (it announces the path instead of leaving).
+  createRoot(document.getElementById("root")!).render(
+    <NavigationProvider link={ReviewLink} usePathname={() => ""}>
+      <Mock />
+    </NavigationProvider>,
+  )
 }
 
 function Pickers({
