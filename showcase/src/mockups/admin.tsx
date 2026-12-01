@@ -5,6 +5,7 @@ import {
   Activity,
   Ban,
   Building2,
+  CalendarRange,
   CircleCheck,
   CreditCard,
   Database,
@@ -31,6 +32,7 @@ import {
   Badge,
   Button,
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardHeader,
@@ -51,7 +53,14 @@ import {
   ListWorkspace,
   PageContent,
   PageHeader,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+  RadioGroup,
+  RadioGroupItem,
   ResetPasswordForm,
+  ScrollArea,
   SearchTrigger,
   SectionCard,
   Select,
@@ -65,6 +74,8 @@ import {
   Switch,
   Textarea,
   ThemeToggle,
+  ToggleGroup,
+  ToggleGroupItem,
   UserMenu,
   WorkspaceSwitcher,
   toast,
@@ -72,7 +83,7 @@ import {
   type NavGroup,
 } from "@jairus/ui"
 import { Brand, BrandMark, TopbarActions } from "../kit"
-import { Act, Gap, later, mount, navigate, useHeaderAction, type MockContext, type Screen } from "./mock-kit"
+import { Act, FormColumn, Gap, later, mount, navigate, useHeaderAction, type MockContext, type Screen } from "./mock-kit"
 
 const SCREENS: Screen[] = [
   { id: "sign-in", path: "/sign-in", label: "Sign in", group: "Signed out", shell: false },
@@ -132,13 +143,23 @@ const PERMISSIONS = [
   { key: "audit:read", label: "Read the audit log", resource: "audit", roles: 2 },
 ]
 const SUPPORT_GRANTS = new Set(["admin:access", "roles:read", "staff:read", "permissions:read", "audit:read", "subscribers:read"])
-const AUDIT = [
-  { id: "e6", action: "Plan override granted: Pro, 30 days", target: "Northwind", actor: "Sam Patel", when: "2 min ago" },
-  { id: "e5", action: "Subscriber viewed", target: "Acme Industries", actor: "Lee Wong", when: "1 h ago" },
-  { id: "e4", action: "Staff role granted: support", target: "ivy@acme.test", actor: "Sam Patel", when: "Yesterday" },
-  { id: "e3", action: "User suspended", target: "spam@example.test", actor: "Lee Wong", when: "Yesterday" },
-  { id: "e2", action: "Organization deleted", target: "Umbrella Corp", actor: "owner (portal)", when: "3 days ago" },
-  { id: "e1", action: "Signed in", target: "Admin console", actor: "Sam Patel", when: "3 days ago" },
+// `kind` is the audit row's actor kind (AuditActorKind: staff, user, system), what the filter reads.
+type ActorKind = "staff" | "user" | "system"
+const AUDIT: { id: string; action: string; target: string; actor: string; kind: ActorKind; when: string }[] = [
+  { id: "e8", action: "Plan override granted: Pro, 30 days", target: "Northwind", actor: "Sam Patel", kind: "staff", when: "2 min ago" },
+  { id: "e7", action: "Subscriber viewed", target: "Acme Industries", actor: "Lee Wong", kind: "staff", when: "1 h ago" },
+  { id: "e6", action: "Invitation accepted", target: "Acme Industries", actor: "chen@acme.test", kind: "user", when: "4 h ago" },
+  { id: "e5", action: "Staff role granted: support", target: "ivy@acme.test", actor: "Sam Patel", kind: "staff", when: "Yesterday" },
+  { id: "e4", action: "User suspended", target: "spam@example.test", actor: "Lee Wong", kind: "staff", when: "Yesterday" },
+  { id: "e3", action: "Organizations purged: 2", target: "Maintenance", actor: "System", kind: "system", when: "Today 03:00" },
+  { id: "e2", action: "Organization deleted", target: "Umbrella Corp", actor: "owner (portal)", kind: "user", when: "3 days ago" },
+  { id: "e1", action: "Signed in", target: "Admin console", actor: "Sam Patel", kind: "staff", when: "3 days ago" },
+]
+const ACTOR_KINDS: { value: "all" | ActorKind; label: string }[] = [
+  { value: "all", label: "Everyone" },
+  { value: "staff", label: "Staff" },
+  { value: "user", label: "Members" },
+  { value: "system", label: "System" },
 ]
 const ORG_MEMBERS = [
   { name: "Ana Silva", email: "ana@acme.test", role: "Owner", status: "active" },
@@ -213,31 +234,51 @@ function Overview({ role }: { role: string }) {
         <Card>
           <CardHeader>
             <CardTitle>Needs attention</CardTitle>
-            <CardDescription>Subscriptions whose last payment failed.</CardDescription>
+            <CardDescription>Subscriptions whose last payment failed, and trials ending.</CardDescription>
+            <CardAction>
+              <Act icon={<Building2 />} label="Open subscribers" size="sm" onClick={() => navigate("/subscribers")} />
+            </CardAction>
           </CardHeader>
-          <CardContent className="grid gap-3">
-            {SUBSCRIBERS.filter((s) => s.status === "past_due").map((s) => (
-              <div key={s.id} className="flex items-center justify-between gap-3">
-                {anchor(`/subscribers/${s.id}`, s.name)}
-                <Badge variant="warning">Past due</Badge>
-              </div>
-            ))}
+          <CardContent>
+            <ul className="grid divide-y">
+              {SUBSCRIBERS.filter((s) => s.status === "past_due" || s.status === "trialing").map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
+                  <div className="grid min-w-0 leading-tight">
+                    {anchor(`/subscribers/${s.id}`, s.name)}
+                    <span className="truncate text-sm text-muted-foreground">
+                      {s.plan} · {s.members} members
+                    </span>
+                  </div>
+                  <Badge variant={STATUS[s.status].variant}>{STATUS[s.status].label}</Badge>
+                </li>
+              ))}
+            </ul>
           </CardContent>
         </Card>
         <Card>
           <CardHeader>
             <CardTitle>Recent activity</CardTitle>
-            <CardDescription>{anchor("/audit", "Open the audit log")}</CardDescription>
+            <CardDescription>The newest audit entries.</CardDescription>
+            <CardAction>
+              <Act icon={<FileClock />} label="Open the audit log" size="sm" onClick={() => navigate("/audit")} />
+            </CardAction>
           </CardHeader>
-          <CardContent className="grid gap-3">
-            {AUDIT.slice(0, 4).map((e) => (
-              <div key={e.id} className="grid gap-0.5">
-                <span className="font-medium">{e.action}</span>
-                <span className="text-sm text-muted-foreground">
-                  {e.target} · {e.actor} · {e.when}
-                </span>
-              </div>
-            ))}
+          <CardContent>
+            <ScrollArea className="h-64 pr-3" tabIndex={0} role="region" aria-label="Recent activity">
+              <ol className="grid gap-4">
+                {AUDIT.map((e) => (
+                  <li key={e.id} className="grid grid-cols-[auto_1fr] gap-x-3">
+                    <span aria-hidden className="mt-1.5 size-2 rounded-full bg-primary" />
+                    <span className="grid gap-0.5">
+                      <span className="font-medium">{e.action}</span>
+                      <span className="text-sm text-muted-foreground">
+                        {e.target} · {e.actor} · {e.when}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </ScrollArea>
           </CardContent>
         </Card>
       </div>
@@ -299,8 +340,22 @@ function Subscribers({ role }: { role: string }) {
   )
 }
 
+const OVERRIDE_PLANS = [
+  { value: "free", label: "Free", hint: "1 seat" },
+  { value: "basic", label: "Basic", hint: "3 seats, export" },
+  { value: "pro", label: "Pro", hint: "10 seats, export, support" },
+]
+const DURATIONS = [
+  { value: "7", label: "7 days" },
+  { value: "30", label: "30 days" },
+  { value: "90", label: "90 days" },
+  { value: "none", label: "No end" },
+  { value: "custom", label: "Custom" },
+]
+
 function OverrideDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [pending, setPending] = useState(false)
+  const [duration, setDuration] = useState("30")
   return (
     <Dialog open={open} onOpenChange={(next) => !pending && onOpenChange(next)}>
       <DialogContent>
@@ -320,23 +375,41 @@ function OverrideDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
             toast.success("Override granted", { description: "Acme Industries is on Pro for 30 days." })
           }}
         >
-          <Field name="plan" label="Plan">
-            {(p) => (
-              <Select defaultValue="pro">
-                <SelectTrigger id={p.id}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="free">Free</SelectItem>
-                  <SelectItem value="basic">Basic</SelectItem>
-                  <SelectItem value="pro">Pro</SelectItem>
-                </SelectContent>
-              </Select>
+          <fieldset className="grid gap-2">
+            <legend className="mb-1.5 text-sm font-medium">Plan</legend>
+            <RadioGroup name="plan" defaultValue="pro" aria-label="Plan" className="grid gap-2 sm:grid-cols-3">
+              {OVERRIDE_PLANS.map((plan) => (
+                <Label
+                  key={plan.value}
+                  htmlFor={`override-${plan.value}`}
+                  className="flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 font-normal transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent/40"
+                >
+                  <RadioGroupItem id={`override-${plan.value}`} value={plan.value} className="mt-0.5" />
+                  <span className="grid gap-0.5">
+                    <span className="font-medium">{plan.label}</span>
+                    <span className="text-xs text-muted-foreground">{plan.hint}</span>
+                  </span>
+                </Label>
+              ))}
+            </RadioGroup>
+          </fieldset>
+          <fieldset className="grid gap-2">
+            <legend className="mb-1.5 text-sm font-medium">Duration</legend>
+            <ToggleGroup type="single" variant="outline" size="sm" aria-label="Duration" value={duration} onValueChange={(v) => v && setDuration(v)} className="flex-wrap">
+              {DURATIONS.map((d) => (
+                <ToggleGroupItem key={d.value} value={d.value}>
+                  {d.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            {duration === "custom" ? (
+              <Field name="days" label="Days" description="From 1 to 3650.">
+                {(p) => <Input type="number" min={1} max={3650} defaultValue={45} className="max-w-32" {...p} />}
+              </Field>
+            ) : (
+              <input type="hidden" name="days" value={duration === "none" ? "" : duration} />
             )}
-          </Field>
-          <Field name="days" label="Days" description="Leave empty for no end date (up to 3650).">
-            {(p) => <Input type="number" min={1} max={3650} defaultValue={30} {...p} />}
-          </Field>
+          </fieldset>
           <Field name="reason" label="Reason" description="Required. Shown in the audit log.">
             {(p) => <Textarea required placeholder="Goodwill after the outage on 3 Feb" {...p} />}
           </Field>
@@ -358,6 +431,8 @@ function Subscriber({ role }: { role: string }) {
     <Shell path="/subscribers" role={role} crumbs={[{ label: "Subscribers", href: "/subscribers" }, { label: "Acme Industries" }]}>
       <PageHeader title="Acme Industries" description="acme-industries · created March 2030 · 4 members" />
       <Alert variant="info" title="Opening a subscriber is recorded in the audit log" />
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="grid min-w-0 gap-6">
       <SectionCard
         title="Subscription"
         description="Pro · Active · renews 1 February 2031"
@@ -407,18 +482,51 @@ function Subscriber({ role }: { role: string }) {
         />
         <Gap>no admin read model lists one organization&apos;s members (only `SubscriberRepo.listAll`). Add a subscriber-detail read port before this page is built.</Gap>
       </SectionCard>
-      <SectionCard title="Activity" description="This organization's audit entries.">
-        <ul className="grid gap-3">
-          {AUDIT.filter((e) => e.target === "Acme Industries").map((e) => (
-            <li key={e.id} className="grid gap-0.5">
-              <span className="font-medium">{e.action}</span>
-              <span className="text-sm text-muted-foreground">
-                {e.actor} · {e.when}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </SectionCard>
+      </div>
+      <aside className="grid gap-6" aria-label="About this subscriber">
+        <Card>
+          <CardHeader>
+            <CardTitle>At a glance</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 xl:grid-cols-1">
+              {[
+                ["Plan", "Pro"],
+                ["Status", <Badge key="s" variant="success">Active</Badge>],
+                ["Members", "4"],
+                ["Created", "March 2030"],
+                ["Renews", "1 February 2031"],
+              ].map(([term, value]) => (
+                <div key={String(term)} className="grid gap-0.5">
+                  <dt className="text-sm text-muted-foreground">{term}</dt>
+                  <dd className="font-medium">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Activity</CardTitle>
+            <CardDescription>This organization&apos;s audit entries.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ScrollArea className="[&>[data-slot=scroll-area-viewport]]:max-h-72" role="region" aria-label="Subscriber activity">
+              <ol className="grid gap-3">
+                {AUDIT.filter((e) => e.target === "Acme Industries").map((e) => (
+                  <li key={e.id} className="grid gap-0.5">
+                    <span className="font-medium">{e.action}</span>
+                    <span className="text-sm text-muted-foreground">
+                      {e.actor} · {e.when}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </ScrollArea>
+          </CardContent>
+        </Card>
+      </aside>
+      </div>
       <OverrideDialog open={overriding} onOpenChange={setOverriding} />
     </Shell>
   )
@@ -451,19 +559,24 @@ function StaffDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (ope
           <Field name="email" label="Email">
             {(p) => <Input type="email" required {...p} />}
           </Field>
-          <Field name="role" label="Role">
-            {(p) => (
-              <Select defaultValue="support">
-                <SelectTrigger id={p.id}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="support">Support</SelectItem>
-                  <SelectItem value="super_admin">Super admin</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          </Field>
+          <fieldset className="grid gap-2">
+            <legend className="mb-1.5 text-sm font-medium">Role</legend>
+            <RadioGroup name="role" defaultValue="support" aria-label="Role" className="gap-2">
+              {ROLES.map((r) => (
+                <Label
+                  key={r.name}
+                  htmlFor={`staff-${r.name}`}
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent/40"
+                >
+                  <RadioGroupItem id={`staff-${r.name}`} value={r.name} className="mt-0.5" />
+                  <span className="grid gap-0.5">
+                    <span className="font-medium">{r.label}</span>
+                    <span className="text-sm text-muted-foreground">{r.description}</span>
+                  </span>
+                </Label>
+              ))}
+            </RadioGroup>
+          </fieldset>
         </form>
         <DialogFooter>
           <Button type="submit" form="staff-form" loading={pending}>
@@ -631,32 +744,84 @@ function Permissions({ role }: { role: string }) {
   )
 }
 
+/** The audit filter's date range (AuditFilter.from / .to): a short form beside its trigger. */
+function DateRange({ label, onApply }: { label: string; onApply: (label: string) => void }) {
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" aria-label={`Date range: ${label}`}>
+          <CalendarRange />
+          <span className="hidden sm:inline">{label}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" aria-label="Date range" className="grid w-72 gap-4">
+        <p className="text-sm font-medium">Show events between</p>
+        <div className="grid grid-cols-2 gap-3">
+          <Field name="from" label="From">
+            {(p) => <Input type="date" size="sm" defaultValue="2031-01-01" {...p} />}
+          </Field>
+          <Field name="to" label="To">
+            {(p) => <Input type="date" size="sm" defaultValue="2031-01-31" {...p} />}
+          </Field>
+        </div>
+        <div className="flex justify-end gap-2 border-t pt-3">
+          <PopoverClose asChild>
+            <Button size="sm" variant="ghost" onClick={() => onApply("Any time")}>
+              Any time
+            </Button>
+          </PopoverClose>
+          <PopoverClose asChild>
+            <Button size="sm" onClick={() => onApply("1–31 Jan")}>
+              Apply
+            </Button>
+          </PopoverClose>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 function Audit({ role }: { role: string }) {
+  const [kind, setKind] = useState<"all" | ActorKind>("all")
+  const [range, setRange] = useState("Any time")
+  const rows = kind === "all" ? AUDIT : AUDIT.filter((e) => e.kind === kind)
   return (
     <Shell path="/audit" role={role} crumbs={[{ label: "Access" }, { label: "Audit log" }]}>
       <PageHeader title="Audit log" description="Every change and staff access, newest first." />
       <ListWorkspace
         search={{ placeholder: "Search actions" }}
         filters={
-          <Select defaultValue="all">
-            <SelectTrigger size="sm" className="w-36" aria-label="Who">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Everyone</SelectItem>
-              <SelectItem value="staff">Staff</SelectItem>
-              <SelectItem value="member">Members</SelectItem>
-              <SelectItem value="system">System</SelectItem>
-            </SelectContent>
-          </Select>
+          <>
+            {/* A segmented control where it fits; the same choice as a compact select on narrow screens. */}
+            <ToggleGroup type="single" variant="outline" size="sm" aria-label="Who" value={kind} onValueChange={(v) => v && setKind(v as "all" | ActorKind)} className="hidden md:inline-flex">
+              {ACTOR_KINDS.map((k) => (
+                <ToggleGroupItem key={k.value} value={k.value}>
+                  {k.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+            <Select value={kind} onValueChange={(v) => setKind(v as "all" | ActorKind)}>
+              <SelectTrigger size="sm" className="w-32 md:hidden" aria-label="Who">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {ACTOR_KINDS.map((k) => (
+                  <SelectItem key={k.value} value={k.value}>
+                    {k.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <DateRange label={range} onApply={setRange} />
+          </>
         }
-        isEmpty={false}
+        isEmpty={rows.length === 0}
         empty={{ icon: <FileClock />, title: "No matching events", description: "Try another action name or clear the search." }}
-        pagination={{ page: 1, pageCount: 12, href: (p) => `?page=${p}`, summary: "6 of 58 events" }}
+        pagination={{ page: 1, pageCount: 12, href: (p) => `?page=${p}`, summary: `${rows.length} of 58 events` }}
       >
         <DataTable
           caption="Audit log"
-          rows={AUDIT}
+          rows={rows}
           rowKey={(e) => e.id}
           rowLabel={(e) => `${e.action}, ${e.when}`}
           columns={[
@@ -728,6 +893,7 @@ function Profile({ role }: { role: string }) {
   return (
     <Shell path="/settings/profile" role={role} crumbs={[{ label: "Profile" }]}>
       <PageHeader title="Profile" description="Your staff account." />
+      <FormColumn>
       <SectionCard title="Your details">
         <div className="grid max-w-md gap-4">
           <Field name="name" label="Name">
@@ -749,6 +915,7 @@ function Profile({ role }: { role: string }) {
           <ThemeToggle />
         </div>
       </SectionCard>
+      </FormColumn>
     </Shell>
   )
 }

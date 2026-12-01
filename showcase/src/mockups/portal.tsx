@@ -9,6 +9,7 @@ import {
   Download,
   LayoutDashboard,
   LifeBuoy,
+  ListFilter,
   LogOut,
   Mail,
   Plus,
@@ -29,12 +30,14 @@ import {
   Badge,
   Button,
   Card,
+  CardAction,
   CardContent,
   CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
   ChangePasswordForm,
+  Checkbox,
   ConfirmDialog,
   DataTable,
   Dialog,
@@ -46,10 +49,21 @@ import {
   EmptyState,
   Field,
   ForgotPasswordForm,
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
   Input,
+  Label,
   ListWorkspace,
   PageContent,
   PageHeader,
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+  Progress,
+  RadioGroup,
+  RadioGroupItem,
   ResetPasswordForm,
   SearchTrigger,
   SectionCard,
@@ -75,7 +89,7 @@ import {
   type NavGroup,
 } from "@jairus/ui"
 import { Brand, BrandMark, TopbarActions } from "../kit"
-import { Act, Gap, later, mount, navigate, useHeaderAction, type MockContext, type Screen } from "./mock-kit"
+import { Act, FormColumn, Gap, later, mount, navigate, useHeaderAction, type MockContext, type Screen } from "./mock-kit"
 
 type OrgRole = "owner" | "admin" | "member"
 const isManager = (role: string) => role === "owner" || role === "admin"
@@ -176,6 +190,53 @@ function Shell({ path, crumbs, children }: { path: string; crumbs: Crumb[]; chil
   )
 }
 
+/** A member's name that previews them on hover or focus. The preview repeats what the members page
+ *  shows, so it is never the only way to see it (touch screens have no hover). */
+function MemberName({ member }: { member: Member }) {
+  return (
+    <HoverCard openDelay={250}>
+      <HoverCardTrigger
+        href="/settings/members"
+        className="truncate font-medium text-foreground underline-offset-4 hover:underline"
+        onClick={(e) => {
+          e.preventDefault()
+          navigate("/settings/members")
+        }}
+      >
+        {member.name}
+      </HoverCardTrigger>
+      <HoverCardContent align="start" className="grid gap-3">
+        <div className="flex items-center gap-3">
+          <Avatar name={member.name} initials={initialsOf(member.name)} />
+          <div className="grid min-w-0 leading-tight">
+            <span className="truncate font-medium">{member.name}</span>
+            <span className="truncate text-sm text-muted-foreground">{member.email}</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <Badge variant="outline">{ROLE_LABEL[member.role]}</Badge>
+          <span>Joined {member.joined}</span>
+        </div>
+      </HoverCardContent>
+    </HoverCard>
+  )
+}
+
+/** Seats used against the plan's limit: the number first, the bar as its picture. */
+function SeatUsage({ used, limit }: { used: number; limit: number }) {
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-baseline justify-between gap-3 text-sm">
+        <span className="font-medium">Seats</span>
+        <span className="tabular-nums text-muted-foreground">
+          {used} of {limit} used
+        </span>
+      </div>
+      <Progress aria-label="Seats used" value={used} max={limit} />
+    </div>
+  )
+}
+
 function Dashboard({ role }: { role: OrgRole }) {
   const members = membersFor(role)
   return (
@@ -186,48 +247,64 @@ function Dashboard({ role }: { role: OrgRole }) {
         <StatCard label="Seats used" value="4 / 10" hint="Pro plan" />
         <StatCard label="Pending invitations" value={isManager(role) ? "1" : "—"} hint={isManager(role) ? "Expires in 6 days" : "Visible to owners and admins"} />
       </StatGroup>
-      <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Card>
+      <div className="grid items-start gap-4 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>Your team</CardTitle>
             <CardDescription>The people in {ORG.name}.</CardDescription>
+            <CardAction>
+              <Act icon={<Users />} label="Open members" size="sm" onClick={() => navigate("/settings/members")} />
+            </CardAction>
           </CardHeader>
-          <CardContent className="grid gap-3">
-            {members.map((m) => (
-              <div key={m.email} className="flex items-center gap-3">
-                <Avatar name={m.name} initials={initialsOf(m.name)} size="sm" />
-                <div className="grid min-w-0 flex-1 leading-tight">
-                  <span className="truncate font-medium">
-                    {m.name}
-                    {m.you ? <span className="font-normal text-muted-foreground"> (you)</span> : null}
-                  </span>
-                  <span className="truncate text-sm text-muted-foreground">{ROLE_LABEL[m.role]}</span>
-                </div>
-              </div>
-            ))}
+          <CardContent>
+            <ul className="grid gap-1">
+              {members.map((m) => (
+                <li key={m.email} className="-mx-2 flex items-center gap-3 rounded-md px-2 py-1.5">
+                  <Avatar name={m.name} initials={initialsOf(m.name)} size="sm" />
+                  <div className="grid min-w-0 flex-1 leading-tight">
+                    <span className="flex min-w-0 items-baseline gap-1">
+                      <MemberName member={m} />
+                      {m.you ? <span className="shrink-0 text-muted-foreground">(you)</span> : null}
+                    </span>
+                    <span className="truncate text-sm text-muted-foreground">{m.email}</span>
+                  </div>
+                  <Badge variant="outline" className="shrink-0">
+                    {ROLE_LABEL[m.role]}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
           </CardContent>
-          <CardFooter className="border-t">
-            <Act icon={<Users />} label="Open members" onClick={() => navigate("/settings/members")} />
-          </CardFooter>
         </Card>
-        <Card>
+        <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle>Plan</CardTitle>
             <CardDescription>Renews on 1 February 2031.</CardDescription>
+            <CardAction>
+              <Act icon={<CreditCard />} label="Open billing" size="sm" onClick={() => navigate("/billing")} />
+            </CardAction>
           </CardHeader>
-          <CardContent className="grid gap-1">
-            <p className="font-heading text-3xl font-semibold">Pro</p>
-            <p className="text-muted-foreground">10 seats, data export and priority support.</p>
+          <CardContent className="grid gap-5">
+            <div className="grid gap-1">
+              <div className="flex items-center gap-2">
+                <p className="font-heading text-3xl font-semibold">Pro</p>
+                <Badge variant="success">Active</Badge>
+              </div>
+              <p className="text-muted-foreground">10 seats, data export and priority support.</p>
+            </div>
+            <SeatUsage used={4} limit={10} />
           </CardContent>
-          <CardFooter className="border-t">
-            <Act icon={<CreditCard />} label="Open billing" onClick={() => navigate("/billing")} />
-          </CardFooter>
         </Card>
       </div>
       <Gap>a dashboard is product-specific. The starter ships this summary; a product replaces it with its own home page.</Gap>
     </Shell>
   )
 }
+
+const INVITE_ROLES = [
+  { value: "member", label: "Member", hint: "Uses the workspace and sees the team." },
+  { value: "admin", label: "Admin", hint: "Also invites, removes and changes members." },
+]
 
 function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const [pending, setPending] = useState(false)
@@ -253,19 +330,25 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
           <Field name="email" label="Email">
             {(p) => <Input type="email" placeholder="name@company.com" required {...p} />}
           </Field>
-          <Field name="role" label="Role" description="Admins can invite and manage members. Ownership is transferred, never invited.">
-            {(p) => (
-              <Select defaultValue="member">
-                <SelectTrigger id={p.id} aria-describedby={p["aria-describedby"]}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="member">Member</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          </Field>
+          <fieldset className="grid gap-2">
+            <legend className="mb-1.5 text-sm font-medium">Role</legend>
+            <RadioGroup name="role" defaultValue="member" aria-label="Role" className="gap-2">
+              {INVITE_ROLES.map((r) => (
+                <Label
+                  key={r.value}
+                  htmlFor={`invite-${r.value}`}
+                  className="flex cursor-pointer items-start gap-3 rounded-lg border p-3 font-normal transition-colors has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent/40"
+                >
+                  <RadioGroupItem id={`invite-${r.value}`} value={r.value} className="mt-0.5" />
+                  <span className="grid gap-0.5">
+                    <span className="font-medium">{r.label}</span>
+                    <span className="text-sm text-muted-foreground">{r.hint}</span>
+                  </span>
+                </Label>
+              ))}
+            </RadioGroup>
+            <p className="text-sm text-muted-foreground">Ownership is transferred, never invited.</p>
+          </fieldset>
         </form>
         <DialogFooter>
           <Button type="submit" form="invite-form" loading={pending}>
@@ -277,10 +360,58 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
   )
 }
 
+/** Which roles the members list shows: a short task beside its trigger, so a popover. */
+function RoleFilter({ value, onChange }: { value: ReadonlySet<OrgRole>; onChange: (next: Set<OrgRole>) => void }) {
+  const all = value.size === 3
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm" aria-label={all ? "Filter by role" : `Filter by role: ${value.size} selected`}>
+          <ListFilter />
+          <span className="hidden sm:inline">Role</span>
+          {all ? null : (
+            <Badge variant="neutral" className="tabular-nums">
+              {value.size}
+            </Badge>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" aria-label="Filter by role" className="grid w-60 gap-3">
+        <p className="text-sm font-medium">Show roles</p>
+        {(Object.keys(ROLE_LABEL) as OrgRole[]).map((r) => (
+          <div key={r} className="flex items-center gap-2">
+            <Checkbox
+              id={`role-filter-${r}`}
+              checked={value.has(r)}
+              onCheckedChange={(on) => {
+                const next = new Set(value)
+                if (on) next.add(r)
+                else next.delete(r)
+                onChange(next)
+              }}
+            />
+            <Label htmlFor={`role-filter-${r}`} className="font-normal">
+              {ROLE_LABEL[r]}
+            </Label>
+          </div>
+        ))}
+        <div className="flex justify-end border-t pt-3">
+          <PopoverClose asChild>
+            <Button size="sm" variant="ghost" onClick={() => onChange(new Set(["owner", "admin", "member"]))}>
+              Show all
+            </Button>
+          </PopoverClose>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 function Members({ role }: { role: OrgRole }) {
   const [inviting, setInviting] = useState(false)
+  const [roles, setRoles] = useState<Set<OrgRole>>(() => new Set(["owner", "admin", "member"]))
   const manager = isManager(role)
-  const members = membersFor(role)
+  const members = membersFor(role).filter((m) => roles.has(m.role))
   const header = useHeaderAction(manager ? { label: "Invite member", icon: <UserPlus />, onSelect: () => setInviting(true) } : null)
   return (
     <Shell path="/settings/members" crumbs={[{ label: ORG.name, href: "/dashboard" }, { label: "Members" }]}>
@@ -291,7 +422,12 @@ function Members({ role }: { role: OrgRole }) {
           {manager ? <TabsTrigger value="invitations">Invitations (1)</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="members" className="pt-4">
-          <ListWorkspace search={{ placeholder: "Search members" }} isEmpty={false} empty={null}>
+          <ListWorkspace
+            search={{ placeholder: "Search members" }}
+            filters={<RoleFilter value={roles} onChange={setRoles} />}
+            isEmpty={members.length === 0}
+            empty={{ icon: <Users />, title: "No members with these roles", description: "Choose more roles in the filter." }}
+          >
             <DataTable
               caption="Members"
               rows={members}
@@ -306,9 +442,9 @@ function Members({ role }: { role: OrgRole }) {
                     <div className="flex items-center gap-3">
                       <Avatar name={m.name} initials={initialsOf(m.name)} size="sm" />
                       <div className="grid min-w-0 leading-tight">
-                        <span className="truncate font-medium">
-                          {m.name}
-                          {m.you ? <span className="font-normal text-muted-foreground"> (you)</span> : null}
+                        <span className="flex min-w-0 items-baseline gap-1">
+                          <MemberName member={m} />
+                          {m.you ? <span className="shrink-0 font-normal text-muted-foreground">(you)</span> : null}
                         </span>
                         <span className="truncate text-sm font-normal text-muted-foreground">{m.email}</span>
                       </div>
@@ -366,53 +502,65 @@ function Billing({ role }: { role: OrgRole }) {
         <CardHeader>
           <CardTitle>Current plan</CardTitle>
           <CardDescription>Renews on 1 February 2031.</CardDescription>
+          {owner ? (
+            <CardAction>
+              <Act icon={<CreditCard />} label="Open the billing portal" onClick={() => toast("Opening the billing portal (Stripe)…")} />
+            </CardAction>
+          ) : null}
         </CardHeader>
-        <CardContent className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-          <p className="font-heading text-3xl font-semibold">Pro</p>
-          <Badge variant="success">Active</Badge>
-          <p className="text-muted-foreground">$49 per month · 4 of 10 seats used</p>
+        <CardContent className="grid gap-6 md:grid-cols-2 md:items-end">
+          <div className="grid gap-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-heading text-3xl font-semibold">Pro</p>
+              <Badge variant="success">Active</Badge>
+            </div>
+            <p className="text-muted-foreground">$49 per month, billed monthly</p>
+          </div>
+          <SeatUsage used={4} limit={10} />
         </CardContent>
-        {owner ? (
-          <CardFooter className="border-t">
-            <Act icon={<CreditCard />} label="Open the billing portal" onClick={() => toast("Opening the billing portal (Stripe)…")} />
-          </CardFooter>
-        ) : null}
       </Card>
       <section aria-labelledby="plans" className="grid gap-4">
-        <h2 id="plans" className="font-heading text-xl font-semibold">
-          Plans
-        </h2>
-        <div className="grid items-start gap-4 md:grid-cols-3">
+        <div className="grid gap-1">
+          <h2 id="plans" className="font-heading text-xl font-semibold">
+            Plans
+          </h2>
+          <p className="text-muted-foreground">Upgrades start at once; a downgrade starts at the next renewal.</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {PLANS.map((plan) => {
             const current = plan.id === CURRENT_PLAN
             return (
-              <Card key={plan.id} className={current ? "border-primary" : undefined}>
+              <Card key={plan.id} className={current ? "h-full border-primary ring-1 ring-primary" : "h-full"}>
                 <CardHeader>
                   <CardTitle>{plan.name}</CardTitle>
                   <CardDescription>
-                    <span className="font-heading text-2xl font-semibold text-foreground">{plan.price}</span> per month
+                    <span className="font-heading text-3xl font-semibold text-foreground">{plan.price}</span> per month
                   </CardDescription>
+                  <CardAction>
+                    {current ? (
+                      <Badge variant="outline">Current plan</Badge>
+                    ) : owner ? (
+                      <Act
+                        icon={<ArrowRightLeft />}
+                        label={`Switch to ${plan.name}`}
+                        size="sm"
+                        onClick={() => toast(plan.id === "free" ? "Opening the billing portal to cancel…" : `Opening Stripe Checkout for ${plan.name}…`)}
+                      />
+                    ) : null}
+                  </CardAction>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="flex-1">
                   <ul className="grid gap-2">
                     {plan.features.map((f) => (
                       <li key={f} className="flex items-center gap-2">
-                        <Check aria-hidden className="size-4 text-success" />
+                        <Check aria-hidden className="size-4 shrink-0 text-success" />
                         {f}
                       </li>
                     ))}
                   </ul>
                 </CardContent>
-                <CardFooter className="border-t">
-                  {current ? (
-                    <Badge variant="outline">Current plan</Badge>
-                  ) : owner ? (
-                    <Act
-                      icon={<ArrowRightLeft />}
-                      label={`Switch to ${plan.name}`}
-                      onClick={() => toast(plan.id === "free" ? "Opening the billing portal to cancel…" : `Opening Stripe Checkout for ${plan.name}…`)}
-                    />
-                  ) : null}
+                <CardFooter className="border-t text-sm text-muted-foreground">
+                  {plan.seats === 1 ? "For one person" : `Up to ${plan.seats} seats`}
                 </CardFooter>
               </Card>
             )
@@ -427,9 +575,10 @@ function OrgSettings({ role }: { role: OrgRole }) {
   const owner = role === "owner"
   return (
     <Shell path="/settings" crumbs={[{ label: ORG.name, href: "/dashboard" }, { label: "Settings" }]}>
+      <FormColumn>
       <PageHeader title="Organization settings" description={`How ${ORG.name} is set up.`} />
       <SectionCard title="Organization" description="Shown to everyone you invite.">
-        <Field name="org-name" label="Name">
+        <Field name="org-name" label="Name" className="max-w-md">
           {(p) => <Input defaultValue={ORG.name} disabled={!owner} {...p} />}
         </Field>
         <Gap>there is no rename use case yet (tenancy has create, delete, restore, export, transfer). Add `renameOrganization` before this page is built.</Gap>
@@ -445,7 +594,7 @@ function OrgSettings({ role }: { role: OrgRole }) {
       ) : null}
       {owner ? (
         <SectionCard title="Transfer ownership" description="Make an admin the owner. You become an admin." defaultOpen={false}>
-          <Field name="new-owner" label="New owner" description="Only admins can become the owner.">
+          <Field name="new-owner" label="New owner" description="Only admins can become the owner." className="max-w-md">
             {(p) => (
               <Select defaultValue="ben">
                 <SelectTrigger id={p.id} aria-describedby={p["aria-describedby"]}>
@@ -507,6 +656,7 @@ function OrgSettings({ role }: { role: OrgRole }) {
           <p className="text-muted-foreground">Deleting removes every member&apos;s access after a 14-day grace period.</p>
         </SectionCard>
       ) : null}
+      </FormColumn>
     </Shell>
   )
 }
@@ -515,6 +665,7 @@ function Profile() {
   const [saving, setSaving] = useState(false)
   return (
     <Shell path="/profile" crumbs={[{ label: "Profile" }]}>
+      <FormColumn>
       <PageHeader title="Profile" description="How you appear to your team, and how you sign in." />
       <SectionCard title="Your details">
         <form
@@ -562,6 +713,7 @@ function Profile() {
           />
         </div>
       </SectionCard>
+      </FormColumn>
     </Shell>
   )
 }
