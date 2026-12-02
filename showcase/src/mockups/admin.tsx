@@ -1,4 +1,4 @@
-// admin.html: every screen of the admin console (staff only), with sample data, clickable. Web-first:
+// The Admin view: every screen of the admin console (staff only), with sample data, clickable. Web-first:
 // the mobile app mode never applies. Roles follow branding/src/roles.ts: super_admin may do
 // everything; support opens every screen read-only.
 import {
@@ -59,6 +59,7 @@ import {
   PopoverTrigger,
   RadioGroup,
   RadioGroupItem,
+  BrandLockup,
   ResetPasswordForm,
   ScrollArea,
   SearchTrigger,
@@ -82,8 +83,9 @@ import {
   type Crumb,
   type NavGroup,
 } from "@jairus/ui"
-import { Brand, BrandMark, TopbarActions } from "../kit"
-import { Act, FormColumn, Gap, later, mount, navigate, useHeaderAction, type MockContext, type Screen } from "./mock-kit"
+import { SAMPLE_LOGO, TopbarActions } from "../kit"
+import { Spec } from "../spec"
+import { Act, FormColumn, Gap, later, navigate, useHeaderAction, type MockApp, type MockContext, type Screen } from "./mock-kit"
 
 const SCREENS: Screen[] = [
   { id: "sign-in", path: "/sign-in", label: "Sign in", group: "Signed out", shell: false },
@@ -91,7 +93,7 @@ const SCREENS: Screen[] = [
   { id: "reset", path: "/reset-password", label: "Reset password", group: "Signed out", shell: false },
   { id: "overview", path: "/overview", label: "Overview", group: "Console", shell: true },
   { id: "subscribers", path: "/subscribers", label: "Subscribers", group: "Console", shell: true },
-  { id: "subscriber", path: "/subscribers/acme", label: "Subscriber: Acme Industries", group: "Console", shell: true },
+  { id: "subscriber", path: "/subscribers/jairus", label: "Subscriber: Jairus", group: "Console", shell: true },
   { id: "staff", path: "/staff", label: "Staff", group: "Access", shell: true },
   { id: "roles", path: "/roles", label: "Roles", group: "Access", shell: true },
   { id: "role", path: "/roles/support", label: "Role: Support", group: "Access", shell: true },
@@ -101,7 +103,7 @@ const SCREENS: Screen[] = [
   { id: "profile", path: "/settings/profile", label: "Profile", group: "System", shell: true },
 ]
 
-const ME = { name: "Sam Patel", email: "sam@acme.test" }
+const ME = { name: "Sam Patel", email: "sam@jairus.test" }
 const write = (role: string) => role === "super_admin"
 
 // ── Sample data ─────────────────────────────────────────────────────────────────────────
@@ -114,16 +116,16 @@ const STATUS: Record<SubStatus, { label: string; variant: "success" | "info" | "
   deleted: { label: "Deleted", variant: "destructive" },
 }
 const SUBSCRIBERS: { id: string; name: string; slug: string; plan: string; status: SubStatus; members: number; created: string }[] = [
-  { id: "acme", name: "Acme Industries", slug: "acme-industries", plan: "Pro", status: "active", members: 4, created: "Mar 2030" },
+  { id: "jairus", name: "Jairus", slug: "jairus", plan: "Pro", status: "active", members: 4, created: "Mar 2030" },
   { id: "north", name: "Northwind", slug: "northwind", plan: "Basic", status: "past_due", members: 3, created: "Apr 2030" },
   { id: "globex", name: "Globex", slug: "globex", plan: "Pro", status: "trialing", members: 7, created: "Jan 2031" },
   { id: "initech", name: "Initech", slug: "initech", plan: "Free", status: "canceled", members: 1, created: "Sep 2030" },
   { id: "umbrella", name: "Umbrella Corp", slug: "umbrella-corp", plan: "Basic", status: "deleted", members: 2, created: "Feb 2030" },
 ]
 const STAFF = [
-  { name: "Sam Patel", email: "sam@acme.test", role: "Super admin", since: "Mar 2030", you: true },
-  { name: "Lee Wong", email: "lee@acme.test", role: "Support", since: "May 2030" },
-  { name: "Ivy Chen", email: "ivy@acme.test", role: "Support", since: "Dec 2030" },
+  { name: "Sam Patel", email: "sam@jairus.test", role: "Super admin", since: "Mar 2030", you: true },
+  { name: "Lee Wong", email: "lee@jairus.test", role: "Support", since: "May 2030" },
+  { name: "Ivy Chen", email: "ivy@jairus.test", role: "Support", since: "Dec 2030" },
 ]
 const ROLES = [
   { name: "super_admin", label: "Super admin", description: "Every permission, including those added later.", staff: 1, system: true, permissions: "All" },
@@ -147,9 +149,9 @@ const SUPPORT_GRANTS = new Set(["admin:access", "roles:read", "staff:read", "per
 type ActorKind = "staff" | "user" | "system"
 const AUDIT: { id: string; action: string; target: string; actor: string; kind: ActorKind; when: string }[] = [
   { id: "e8", action: "Plan override granted: Pro, 30 days", target: "Northwind", actor: "Sam Patel", kind: "staff", when: "2 min ago" },
-  { id: "e7", action: "Subscriber viewed", target: "Acme Industries", actor: "Lee Wong", kind: "staff", when: "1 h ago" },
-  { id: "e6", action: "Invitation accepted", target: "Acme Industries", actor: "chen@acme.test", kind: "user", when: "4 h ago" },
-  { id: "e5", action: "Staff role granted: support", target: "ivy@acme.test", actor: "Sam Patel", kind: "staff", when: "Yesterday" },
+  { id: "e7", action: "Subscriber viewed", target: "Jairus", actor: "Lee Wong", kind: "staff", when: "1 h ago" },
+  { id: "e6", action: "Invitation accepted", target: "Jairus", actor: "chen@jairus.test", kind: "user", when: "4 h ago" },
+  { id: "e5", action: "Staff role granted: support", target: "ivy@jairus.test", actor: "Sam Patel", kind: "staff", when: "Yesterday" },
   { id: "e4", action: "User suspended", target: "spam@example.test", actor: "Lee Wong", kind: "staff", when: "Yesterday" },
   { id: "e3", action: "Organizations purged: 2", target: "Maintenance", actor: "System", kind: "system", when: "Today 03:00" },
   { id: "e2", action: "Organization deleted", target: "Umbrella Corp", actor: "owner (portal)", kind: "user", when: "3 days ago" },
@@ -162,10 +164,10 @@ const ACTOR_KINDS: { value: "all" | ActorKind; label: string }[] = [
   { value: "system", label: "System" },
 ]
 const ORG_MEMBERS = [
-  { name: "Ana Silva", email: "ana@acme.test", role: "Owner", status: "active" },
-  { name: "Ben Okafor", email: "ben@acme.test", role: "Admin", status: "active" },
-  { name: "Chen Wei", email: "chen@acme.test", role: "Member", status: "suspended" },
-  { name: "Dana Ruiz", email: "dana@acme.test", role: "Member", status: "active" },
+  { name: "Ana Silva", email: "ana@jairus.test", role: "Owner", status: "active" },
+  { name: "Ben Okafor", email: "ben@jairus.test", role: "Admin", status: "active" },
+  { name: "Chen Wei", email: "chen@jairus.test", role: "Member", status: "suspended" },
+  { name: "Dana Ruiz", email: "dana@jairus.test", role: "Member", status: "active" },
 ]
 
 const NAV: NavGroup[] = [
@@ -200,14 +202,26 @@ function Shell({ path, crumbs, role, children }: { path: string; crumbs: Crumb[]
     <AppShell
       className="h-full"
       currentPath={path}
-      brand={<Brand name="Acme" mark={<ShieldCheck />} tag="Admin" />}
-      brandMark={<BrandMark mark={<ShieldCheck />} />}
-      context={<WorkspaceSwitcher current={{ id: "prod", name: "Admin console", description: "Production", mark: <Server /> }} />}
+      brand={<BrandLockup name="Jairus" logo={SAMPLE_LOGO} href="#" tag="Admin" />}
+      brandMark={<BrandLockup name="Jairus" logo={SAMPLE_LOGO} href="#" compact />}
+      context={
+        <Spec kind="slot" note="context · console label, production warning-toned">
+          <WorkspaceSwitcher current={{ id: "prod", name: "Admin console", description: "Production", tone: "warning", mark: <Server /> }} />
+        </Spec>
+      }
       nav={NAV}
       secondaryNav={[{ label: "System setup", href: "/system-setup", icon: <Wrench /> }]}
       breadcrumbs={crumbs}
-      search={<SearchTrigger onOpen={() => toast("The command menu opens here.")} placeholder="Search subscribers…" />}
-      actions={<TopbarActions />}
+      search={
+        <Spec kind="slot" note="search · SearchTrigger" inline>
+          <SearchTrigger onOpen={() => toast("The command menu opens here.")} placeholder="Search subscribers…" />
+        </Spec>
+      }
+      actions={
+        <Spec kind="slot" note="actions" inline align="end" className="flex items-center gap-1">
+          <TopbarActions />
+        </Spec>
+      }
       footer={<UserMenu name={ME.name} email={ME.email} signOutAction={async () => void navigate("/sign-in")} items={[{ label: "Profile", href: "/settings/profile", icon: <UserRound /> }]} />}
     >
       <PageContent>
@@ -361,7 +375,7 @@ function OverrideDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Grant a plan override</DialogTitle>
-          <DialogDescription>Acme Industries gets this plan regardless of its subscription. Recorded in the audit log.</DialogDescription>
+          <DialogDescription>Jairus gets this plan regardless of its subscription. Recorded in the audit log.</DialogDescription>
         </DialogHeader>
         <form
           id="override-form"
@@ -372,7 +386,7 @@ function OverrideDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
             await later(null)
             setPending(false)
             onOpenChange(false)
-            toast.success("Override granted", { description: "Acme Industries is on Pro for 30 days." })
+            toast.success("Override granted", { description: "Jairus is on Pro for 30 days." })
           }}
         >
           <fieldset className="grid gap-2">
@@ -428,15 +442,21 @@ function Subscriber({ role }: { role: string }) {
   const [overriding, setOverriding] = useState(false)
   const can = write(role)
   return (
-    <Shell path="/subscribers" role={role} crumbs={[{ label: "Subscribers", href: "/subscribers" }, { label: "Acme Industries" }]}>
-      <PageHeader title="Acme Industries" description="acme-industries · created March 2030 · 4 members" />
+    <Shell path="/subscribers" role={role} crumbs={[{ label: "Subscribers", href: "/subscribers" }, { label: "Jairus" }]}>
+      <PageHeader title="Jairus" description="jairus · created March 2030 · 4 members" />
       <Alert variant="info" title="Opening a subscriber is recorded in the audit log" />
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="grid min-w-0 gap-6">
       <SectionCard
         title="Subscription"
         description="Pro · Active · renews 1 February 2031"
-        action={can ? <Act icon={<CreditCard />} label="Grant plan override" onClick={() => setOverriding(true)} /> : undefined}
+        action={
+          can ? (
+            <Spec kind="plan" note="override and cancel need subscription:manage" inline>
+              <Act icon={<CreditCard />} label="Grant plan override" onClick={() => setOverriding(true)} />
+            </Spec>
+          ) : undefined
+        }
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1">
@@ -451,7 +471,7 @@ function Subscriber({ role }: { role: string }) {
       </SectionCard>
       <SectionCard title="Members" description="Suspending signs a person out everywhere and blocks sign-in.">
         <DataTable
-          caption="Members of Acme Industries"
+          caption="Members of Jairus"
           rows={ORG_MEMBERS}
           rowKey={(m) => m.email}
           rowLabel={(m) => m.name}
@@ -511,9 +531,9 @@ function Subscriber({ role }: { role: string }) {
             <CardDescription>This organization&apos;s audit entries.</CardDescription>
           </CardHeader>
           <CardContent>
-            <ScrollArea className="[&>[data-slot=scroll-area-viewport]]:max-h-72" role="region" aria-label="Subscriber activity">
+            <ScrollArea maxHeight="md" role="region" aria-label="Subscriber activity">
               <ol className="grid gap-3">
-                {AUDIT.filter((e) => e.target === "Acme Industries").map((e) => (
+                {AUDIT.filter((e) => e.target === "Jairus").map((e) => (
                   <li key={e.id} className="grid gap-0.5">
                     <span className="font-medium">{e.action}</span>
                     <span className="text-sm text-muted-foreground">
@@ -640,31 +660,33 @@ function Roles({ role }: { role: string }) {
   return (
     <Shell path="/roles" role={role} crumbs={[{ label: "Access" }, { label: "Roles" }]}>
       <PageHeader title="Roles" description="What each staff role may do." {...header} />
-      <ListWorkspace isEmpty={false} empty={null}>
-        <DataTable
-          caption="Roles"
-          rows={ROLES}
-          rowKey={(r) => r.name}
-          rowLabel={(r) => r.label}
-          columns={[
-            {
-              key: "label",
-              header: "Role",
-              phone: "primary",
-              cell: (r) => (
-                <div className="grid leading-tight">
-                  {r.system ? <span className="font-medium">{r.label}</span> : anchor(`/roles/${r.name}`, r.label)}
-                  <span className="text-sm text-muted-foreground">{r.description}</span>
-                </div>
-              ),
-            },
-            { key: "permissions", header: "Permissions", phone: "meta", cell: (r) => r.permissions },
-            { key: "staff", header: "Staff", phone: "meta", align: "end", cell: (r) => <span className="tabular-nums">{r.staff}</span> },
-            { key: "system", header: "Kind", phone: "secondary", cell: (r) => (r.system ? <Badge variant="outline">System</Badge> : "Custom") },
-          ]}
-          actions={(r) => (r.system ? [] : [{ label: "Edit permissions", icon: <Pencil />, href: `/roles/${r.name}` }])}
-        />
-      </ListWorkspace>
+      <Spec kind="plugin" note="a plugin adds roles that hold only its own permissions">
+        <ListWorkspace isEmpty={false} empty={null}>
+          <DataTable
+            caption="Roles"
+            rows={ROLES}
+            rowKey={(r) => r.name}
+            rowLabel={(r) => r.label}
+            columns={[
+              {
+                key: "label",
+                header: "Role",
+                phone: "primary",
+                cell: (r) => (
+                  <div className="grid leading-tight">
+                    {r.system ? <span className="font-medium">{r.label}</span> : anchor(`/roles/${r.name}`, r.label)}
+                    <span className="text-sm text-muted-foreground">{r.description}</span>
+                  </div>
+                ),
+              },
+              { key: "permissions", header: "Permissions", phone: "meta", cell: (r) => r.permissions },
+              { key: "staff", header: "Staff", phone: "meta", align: "end", cell: (r) => <span className="tabular-nums">{r.staff}</span> },
+              { key: "system", header: "Kind", phone: "secondary", cell: (r) => (r.system ? <Badge variant="outline">System</Badge> : "Custom") },
+            ]}
+            actions={(r) => (r.system ? [] : [{ label: "Edit permissions", icon: <Pencil />, href: `/roles/${r.name}` }])}
+          />
+        </ListWorkspace>
+      </Spec>
     </Shell>
   )
 }
@@ -788,60 +810,65 @@ function Audit({ role }: { role: string }) {
   return (
     <Shell path="/audit" role={role} crumbs={[{ label: "Access" }, { label: "Audit log" }]}>
       <PageHeader title="Audit log" description="Every change and staff access, newest first." />
-      <ListWorkspace
-        search={{ placeholder: "Search actions" }}
-        filters={
-          <>
-            {/* A segmented control where it fits; the same choice as a compact select on narrow screens. */}
-            <ToggleGroup type="single" variant="outline" size="sm" aria-label="Who" value={kind} onValueChange={(v) => v && setKind(v as "all" | ActorKind)} className="hidden md:inline-flex">
-              {ACTOR_KINDS.map((k) => (
-                <ToggleGroupItem key={k.value} value={k.value}>
-                  {k.label}
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-            <Select value={kind} onValueChange={(v) => setKind(v as "all" | ActorKind)}>
-              <SelectTrigger size="sm" className="w-32 md:hidden" aria-label="Who">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
+      <Spec kind="policy" note="retention.auditRetentionDays: 365" inline>
+        <p className="text-sm text-muted-foreground">Entries are kept for 365 days.</p>
+      </Spec>
+      <Spec kind="plugin" note="a plugin's audit actions appear here">
+        <ListWorkspace
+          search={{ placeholder: "Search actions" }}
+          filters={
+            <>
+              {/* A segmented control where it fits; the same choice as a compact select on narrow screens. */}
+              <ToggleGroup type="single" variant="outline" size="sm" aria-label="Who" value={kind} onValueChange={(v) => v && setKind(v as "all" | ActorKind)} className="hidden md:inline-flex">
                 {ACTOR_KINDS.map((k) => (
-                  <SelectItem key={k.value} value={k.value}>
+                  <ToggleGroupItem key={k.value} value={k.value}>
                     {k.label}
-                  </SelectItem>
+                  </ToggleGroupItem>
                 ))}
-              </SelectContent>
-            </Select>
-            <DateRange label={range} onApply={setRange} />
-          </>
-        }
-        isEmpty={rows.length === 0}
-        empty={{ icon: <FileClock />, title: "No matching events", description: "Try another action name or clear the search." }}
-        pagination={{ page: 1, pageCount: 12, href: (p) => `?page=${p}`, summary: `${rows.length} of 58 events` }}
-      >
-        <DataTable
-          caption="Audit log"
-          rows={rows}
-          rowKey={(e) => e.id}
-          rowLabel={(e) => `${e.action}, ${e.when}`}
-          columns={[
-            { key: "action", header: "Action", phone: "primary", cell: (e) => <span className="font-medium">{e.action}</span> },
-            { key: "target", header: "Target", phone: "secondary", cell: (e) => e.target },
-            { key: "actor", header: "By", phone: "meta", cell: (e) => e.actor },
-            { key: "when", header: "When", phone: "meta", align: "end", cell: (e) => <span className="tabular-nums text-muted-foreground">{e.when}</span> },
-          ]}
-        />
-      </ListWorkspace>
+              </ToggleGroup>
+              <Select value={kind} onValueChange={(v) => setKind(v as "all" | ActorKind)}>
+                <SelectTrigger size="sm" className="w-32 md:hidden" aria-label="Who">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ACTOR_KINDS.map((k) => (
+                    <SelectItem key={k.value} value={k.value}>
+                      {k.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <DateRange label={range} onApply={setRange} />
+            </>
+          }
+          isEmpty={rows.length === 0}
+          empty={{ icon: <FileClock />, title: "No matching events", description: "Try another action name or clear the search." }}
+          pagination={{ page: 1, pageCount: 12, href: (p) => `?page=${p}`, summary: `${rows.length} of 58 events` }}
+        >
+          <DataTable
+            caption="Audit log"
+            rows={rows}
+            rowKey={(e) => e.id}
+            rowLabel={(e) => `${e.action}, ${e.when}`}
+            columns={[
+              { key: "action", header: "Action", phone: "primary", cell: (e) => <span className="font-medium">{e.action}</span> },
+              { key: "target", header: "Target", phone: "secondary", cell: (e) => e.target },
+              { key: "actor", header: "By", phone: "meta", cell: (e) => e.actor },
+              { key: "when", header: "When", phone: "meta", align: "end", cell: (e) => <span className="tabular-nums text-muted-foreground">{e.when}</span> },
+            ]}
+          />
+        </ListWorkspace>
+      </Spec>
     </Shell>
   )
 }
 
 const SERVICES = [
-  { name: "Database", detail: "Neon Postgres · migrations current (core 0003, product 0001)", icon: <Database />, ok: true },
-  { name: "Sign-in", detail: "Neon Auth · email and password; Google for members", icon: <KeyRound />, ok: true },
-  { name: "Billing", detail: "Stripe · test mode · webhook verified 2 min ago", icon: <CreditCard />, ok: true },
-  { name: "Email", detail: "Resend · not configured: emails are logged", icon: <Mail />, ok: false },
-  { name: "Maintenance", detail: "Daily cron · last run 03:00, 2 organizations purged", icon: <Wrench />, ok: true },
+  { name: "Database", detail: "Neon Postgres · migrations current (core 0000_init, product 0001)", icon: <Database className="size-5" />, ok: true },
+  { name: "Sign-in", detail: "Neon Auth · email and password; Google for members", icon: <KeyRound className="size-5" />, ok: true },
+  { name: "Billing", detail: "Stripe · test mode · webhook verified 2 min ago", icon: <CreditCard className="size-5" />, ok: true },
+  { name: "Email", detail: "Resend · not configured: emails are logged", icon: <Mail className="size-5" />, ok: false },
+  { name: "Maintenance", detail: "Daily cron · last run 03:00, 2 organizations purged", icon: <Wrench className="size-5" />, ok: true },
 ]
 
 function SystemSetup({ role }: { role: string }) {
@@ -852,7 +879,7 @@ function SystemSetup({ role }: { role: string }) {
         <ul className="grid gap-4">
           {SERVICES.map((s) => (
             <li key={s.name} className="flex items-start gap-3">
-              <span aria-hidden className="mt-0.5 text-muted-foreground [&_svg]:size-5">
+              <span aria-hidden className="mt-0.5 text-muted-foreground">
                 {s.icon}
               </span>
               <span className="grid min-w-0 flex-1 gap-0.5">
@@ -865,26 +892,28 @@ function SystemSetup({ role }: { role: string }) {
         </ul>
         <Gap>no health or configuration read port exists; the page needs one (database, auth, Stripe, Resend, the last maintenance run).</Gap>
       </SectionCard>
-      <SectionCard title="Branding" description="From @product/branding. Change it in code: pnpm jairus check validates it." defaultOpen={false}>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          {[
-            ["Product", "Acme"],
-            ["Palette", "Obsidian Gold"],
-            ["Mobile mode", "Responsive"],
-            ["Plans", "Free, Basic, Pro"],
-            ["Sign-in providers", "Google (portal)"],
-            ["Plugins", "None"],
-          ].map(([term, value]) => (
-            <div key={term} className="grid gap-0.5">
-              <dt className="text-sm text-muted-foreground">{term}</dt>
-              <dd>{value}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Palette aria-hidden className="size-4" /> Preview every palette in the design system page (component.html).
-        </div>
-      </SectionCard>
+      <Spec kind="policy" note="branding, plans, policies, features" section="page-sections">
+        <SectionCard title="Branding" description="From @product/branding. Change it in code: pnpm jairus check validates it." defaultOpen={false}>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            {[
+              ["Product", "Jairus"],
+              ["Palette", "Obsidian Gold"],
+              ["Mobile mode", "Responsive"],
+              ["Plans", "Free, Basic, Pro"],
+              ["Sign-in providers", "Google (portal)"],
+              ["Plugins", "None"],
+            ].map(([term, value]) => (
+              <div key={term} className="grid gap-0.5">
+                <dt className="text-sm text-muted-foreground">{term}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Palette aria-hidden className="size-4" /> Preview every palette in the showcase's Components view.
+          </div>
+        </SectionCard>
+      </Spec>
     </Shell>
   )
 }
@@ -920,7 +949,7 @@ function Profile({ role }: { role: string }) {
   )
 }
 
-const brand = <Brand name="Acme" mark={<ShieldCheck />} tag="Admin" />
+const brand = <BrandLockup name="Jairus" logo={SAMPLE_LOGO} tag="Admin" />
 
 function SignedOut({ screen }: { screen: Screen }) {
   if (screen.id === "forgot") {
@@ -938,7 +967,7 @@ function SignedOut({ screen }: { screen: Screen }) {
     )
   }
   return (
-    <AuthLayout className="min-h-full" brand={brand} title="Staff sign-in" description="For Acme staff only. Every sign-in is recorded.">
+    <AuthLayout className="min-h-full" brand={brand} title="Staff sign-in" description="For Jairus staff only. Every sign-in is recorded.">
       <SignInForm
         action={async () => {
           await later(null)
@@ -977,8 +1006,7 @@ function Admin({ role, screen }: MockContext) {
   }
 }
 
-mount({
-  title: "Admin",
+export const ADMIN: MockApp = {
   screens: SCREENS,
   defaultScreen: "subscribers",
   roles: [
@@ -986,6 +1014,6 @@ mount({
     { id: "support", label: "Signed in: support" },
   ],
   // Admin is web-first: the mobile app mode never applies.
-  appMode: () => false,
+  appMode: false,
   render: (context) => <Admin {...context} />,
-})
+}

@@ -9,8 +9,8 @@ jairus-sandbox/
 ├── README.md                 this page
 ├── showcase/                 its own pnpm workspace; links @jairus/ui from the sibling jairus-packages
 │   ├── README.md             how the pages are built and tested
-│   ├── build.ts              renders the three pages: component.html, portal.html, admin.html
-│   ├── src/                  the design-system page, the portal and admin mockups, Next.js shims
+│   ├── build.ts              renders the one page, index.html: Portal, Admin and Components views
+│   ├── src/                  the review toolbar, the Components view, the portal and admin mocks, Next.js shims
 │   └── tests/                browser checks at phone, tablet and desktop size (Playwright)
 ├── spikes/
 │   └── neon-auth/            two Next.js apps on one Neon project: Managed Better Auth end to end
@@ -40,5 +40,5 @@ jairus-sandbox/
 ```bash
 cd showcase
 pnpm install
-pnpm build        # writes component.html, portal.html, admin.html: open them in a browser
+pnpm build        # writes index.html: open it in a browser
 ```

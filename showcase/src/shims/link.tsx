@@ -1,5 +1,5 @@
 // Stand-in for next/link on the review pages (no Next router there): an anchor that never leaves the
-// page. It announces the path instead; the app mocks listen and show that screen (component.html ignores it).
+// page. It announces the path instead; the Portal and Admin views listen and show that screen (the Components view ignores it).
 import type { AnchorHTMLAttributes } from "react"
 
 export default function Link({ href, onClick, ...props }: Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & { href: string | { pathname?: string } }) {

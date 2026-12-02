@@ -1,10 +1,8 @@
-// Builds the design review pages next to this file, from the REAL @jairus/ui components (imported
+// Builds the showcase page next to this file, from the REAL @jairus/ui components (imported
 // through its public entry points, as an app imports them), bundled with esbuild and styled by the
-// real Tailwind build of @jairus/ui/styles.css. Each page is one self-contained file (CSS and JS
-// inline; fonts from Google Fonts for review only; the apps self-host them via next/font):
-//   component.html  the design system: every component, variant and state (src/component.tsx)
-//   portal.html     every portal screen, clickable (src/mockups/portal.tsx)
-//   admin.html      every admin console screen, clickable (src/mockups/admin.tsx)
+// real Tailwind build of @jairus/ui/styles.css. One self-contained file (CSS and JS inline; fonts
+// from Google Fonts for review only; the apps self-host them via next/font):
+//   index.html  Portal, Admin and Components views behind one toolbar (src/index.tsx)
 //   pnpm build
 import { execFileSync } from "node:child_process"
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
@@ -16,11 +14,7 @@ import { FONT_FAMILIES } from "@jairus/ui/theme"
 import { build } from "esbuild"
 
 const here = dirname(fileURLToPath(import.meta.url))
-const PAGES = [
-  { entry: "src/component.tsx", file: "component.html", title: "@jairus/ui components" },
-  { entry: "src/mockups/portal.tsx", file: "portal.html", title: "Portal screens (mock)" },
-  { entry: "src/mockups/admin.tsx", file: "admin.html", title: "Admin console screens (mock)" },
-]
+const PAGES = [{ entry: "src/index.tsx", file: "index.html", title: "Jairus showcase" }]
 const work = mkdtempSync(join(tmpdir(), "jairus-design-"))
 
 try {

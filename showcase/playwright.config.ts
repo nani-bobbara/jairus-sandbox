@@ -1,8 +1,9 @@
 import { defineConfig } from "@playwright/test"
 
-// Browser validation of the design review pages (component.html, portal.html, admin.html, built first by
-// `test:ui`): every tab and screen at phone, tablet and desktop size, in a real browser. Invariants,
-// not pixel baselines: they hold on every OS. Screenshots are attached to the report for review.
+// Browser validation of the showcase page (index.html, built first by `test:ui`): its toolbar and
+// Spec notes, and every Components tab and Portal and Admin screen, at phone, tablet and desktop size,
+// in a real browser. Invariants, not pixel baselines: they hold on every OS. Screenshots are attached
+// to the report for review.
 //
 // Browser: Playwright's bundled Chromium (`pnpm exec playwright install
 // chromium` once). To use an installed browser instead, set UI_BROWSER_CHANNEL=msedge or chrome.
