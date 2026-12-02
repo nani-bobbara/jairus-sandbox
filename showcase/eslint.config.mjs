@@ -7,6 +7,7 @@ const browserGlobals = {
   FormData: "readonly",
   HTMLAnchorElement: "readonly",
   HTMLElement: "readonly",
+  MessageEvent: "readonly",
   MutationObserver: "readonly",
   URL: "readonly",
   URLSearchParams: "readonly",
@@ -16,6 +17,7 @@ const browserGlobals = {
   innerHeight: "readonly",
   innerWidth: "readonly",
   location: "readonly",
+  requestAnimationFrame: "readonly",
   setTimeout: "readonly",
   window: "readonly",
 }

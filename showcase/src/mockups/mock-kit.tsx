@@ -1,26 +1,10 @@
-// The app mocks (portal.html, admin.html): every screen of an app, built from the real @jairus/ui
-// components with sample data, clickable from screen to screen. They are the specification the
-// apps' pages are built against: what each page shows, where each action lives, who may do what.
+// The app mocks (the Portal and Admin views of index.html): every screen of an app, built from the
+// real @jairus/ui components with sample data, clickable from screen to screen. They are the
+// specification the apps' pages are built against: what each page shows, where each action lives,
+// who may do what.
 import { useEffect, useMemo, type ReactNode } from "react"
-import { createRoot } from "react-dom/client"
-import {
-  NavigationProvider,
-  IconButton,
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-  Toaster,
-  TooltipProvider,
-  toast,
-  type ButtonProps,
-  type PrimaryAction,
-} from "@jairus/ui"
-import ReviewLink from "../shims/link"
-import { boot, DeviceStage, SettingsBar, useSettings, type AppModeRule, type Settings } from "../kit"
+import { IconButton, Toaster, toast, type ButtonProps, type PrimaryAction } from "@jairus/ui"
+import { SpecNote } from "../spec"
 
 export interface Screen {
   id: string
@@ -51,14 +35,10 @@ export function FormColumn({ children }: { children: ReactNode }) {
   return <div className="grid w-full max-w-3xl grid-cols-1 gap-6">{children}</div>
 }
 
-/** Something the mock shows that the starter cannot do yet: a missing use case or component. */
+/** Something the mock shows that the starter cannot do yet: a missing use case or component. A Spec
+ *  note: shown while the toolbar's Spec notes are on. */
 export function Gap({ children }: { children: ReactNode }) {
-  return (
-    <p data-slot="mock-gap" className="rounded-md border border-dashed border-warning bg-warning/10 px-3 py-2 text-sm text-foreground">
-      <span className="font-semibold">Gap: </span>
-      {children}
-    </p>
-  )
+  return <SpecNote kind="gap">{children}</SpecNote>
 }
 
 export interface MockContext {
@@ -77,112 +57,36 @@ function screenFor(screens: readonly Screen[], path: string) {
   return screens.find((s) => s.path === clean) ?? [...screens].sort((a, b) => b.path.length - a.path.length).find((s) => clean.startsWith(`${s.path}/`))
 }
 
-export function mount(options: {
-  title: string
+/** An app's mock: its screens and roles, and how it renders a screen. */
+export interface MockApp {
   screens: readonly Screen[]
   defaultScreen: string
   roles: readonly { id: string; label: string }[]
-  appMode: AppModeRule
+  /** Whether the mobile app mode applies (admin is web-first: never). */
+  appMode: boolean
   render: (context: MockContext) => ReactNode
-}) {
-  const { initial, embedded } = boot({ tab: options.defaultScreen, role: options.roles[0]!.id }, options.appMode)
-  const mobileMode = options.appMode({ ...initial, mobile: "app" })
-
-  function Mock() {
-    const [settings, set] = useSettings(initial, embedded, options.appMode)
-    const screen = options.screens.find((s) => s.id === settings.tab) ?? options.screens.find((s) => s.id === options.defaultScreen)!
-    useEffect(() => {
-      const onNavigate = (event: Event) => {
-        const path = (event as CustomEvent<string>).detail
-        const target = screenFor(options.screens, path)
-        if (target) set({ tab: target.id })
-        else if (path && path !== "#") toast(`${path} is not in this mock`)
-      }
-      window.addEventListener(NAVIGATE_EVENT, onNavigate)
-      return () => window.removeEventListener(NAVIGATE_EVENT, onNavigate)
-    }, [set])
-    const context = useMemo(() => ({ role: settings.role, screen, navigate }), [settings.role, screen])
-    // Keyed by screen and role: each screen starts fresh, scrolled to the top, as a page load does.
-    const app = (
-      <>
-        <div key={`${screen.id}:${settings.role}`} className={screen.shell ? "h-full" : "h-full overflow-auto"}>
-          {options.render(context)}
-          {screen.shell ? null : <Toaster />}
-        </div>
-      </>
-    )
-    if (embedded) return <TooltipProvider><div className="h-svh">{app}</div></TooltipProvider>
-    return (
-      <TooltipProvider>
-        <div className="flex h-svh flex-col">
-          <SettingsBar
-            title={options.title}
-            settings={settings}
-            set={set}
-            mobileMode={mobileMode}
-            compact
-            extra={<Pickers screens={options.screens} roles={options.roles} settings={settings} set={set} />}
-          />
-          <div className="min-h-0 flex-1">{settings.device === "desktop" ? app : <div className="h-full overflow-auto"><DeviceStage settings={settings} /></div>}</div>
-        </div>
-      </TooltipProvider>
-    )
-  }
-
-  // The components link through the review page's stand-in (it announces the path instead of leaving).
-  createRoot(document.getElementById("root")!).render(
-    <NavigationProvider link={ReviewLink} usePathname={() => ""}>
-      <Mock />
-    </NavigationProvider>,
-  )
 }
 
-function Pickers({
-  screens,
-  roles,
-  settings,
-  set,
-}: {
-  screens: readonly Screen[]
-  roles: readonly { id: string; label: string }[]
-  settings: Settings
-  set: (patch: Partial<Settings>) => void
-}) {
-  const groups = [...new Set(screens.map((s) => s.group))]
+/** One app's current screen. Links inside it (nav, breadcrumbs, menus) move to the screen they name. */
+export function MockView({ app, screenId, role, onScreen }: { app: MockApp; screenId: string; role: string; onScreen: (id: string) => void }) {
+  const screen = app.screens.find((s) => s.id === screenId) ?? app.screens.find((s) => s.id === app.defaultScreen)!
+  useEffect(() => {
+    const onNavigate = (event: Event) => {
+      const path = (event as CustomEvent<string>).detail
+      const target = screenFor(app.screens, path)
+      if (target) onScreen(target.id)
+      else if (path && path !== "#") toast(`${path} is not in this mock`)
+    }
+    window.addEventListener(NAVIGATE_EVENT, onNavigate)
+    return () => window.removeEventListener(NAVIGATE_EVENT, onNavigate)
+  }, [app, onScreen])
+  const context = useMemo(() => ({ role, screen, navigate }), [role, screen])
+  // Keyed by screen and role: each screen starts fresh, scrolled to the top, as a page load does.
   return (
-    <>
-      <Select value={settings.tab} onValueChange={(tab) => set({ tab })}>
-        <SelectTrigger size="sm" className="w-52" aria-label="Screen">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {groups.map((group) => (
-            <SelectGroup key={group}>
-              <SelectLabel>{group}</SelectLabel>
-              {screens
-                .filter((s) => s.group === group)
-                .map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.label}
-                  </SelectItem>
-                ))}
-            </SelectGroup>
-          ))}
-        </SelectContent>
-      </Select>
-      <Select value={settings.role} onValueChange={(role) => set({ role })}>
-        <SelectTrigger size="sm" className="w-40" aria-label="Signed in as">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {roles.map((r) => (
-            <SelectItem key={r.id} value={r.id}>
-              {r.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    </>
+    <div key={`${screen.id}:${role}`} className={screen.shell ? "h-full" : "h-full overflow-auto"}>
+      {app.render(context)}
+      {screen.shell ? null : <Toaster />}
+    </div>
   )
 }
 

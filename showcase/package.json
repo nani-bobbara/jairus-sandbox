@@ -2,7 +2,7 @@
   "name": "showcase",
   "version": "0.0.0",
   "private": true,
-  "description": "The design system page (component.html) and app mocks (portal.html, admin.html), built from @jairus/ui's public entry points. Never published.",
+  "description": "One review page (index.html): the portal and admin mocks and the design system, built from @jairus/ui's public entry points. Never published.",
   "type": "module",
   "scripts": {
     "build": "tsx build.ts",

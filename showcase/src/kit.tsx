@@ -1,8 +1,9 @@
-// Shared by the review pages (component.html, portal.html, admin.html): the view settings carried in the
-// URL, the review toolbar, the device frame, and the brand marks and top-bar actions of the sample
-// apps. Each page is the real components; only this chrome belongs to the review.
-import { Bell, CircleHelp, Monitor, SlidersHorizontal, Smartphone, Tablet } from "lucide-react"
-import { useEffect, useId, useState, type ReactNode } from "react"
+// The review chrome of the single showcase page (index.html): the view carried in the URL, the one
+// toolbar (app, screen, role, device, palette, mode, view options, Spec notes), the device frame,
+// and the brand marks and top-bar actions of the sample apps. The views below it are the real
+// @jairus/ui components; only this chrome belongs to the review.
+import { Bell, CircleHelp, Monitor, Moon, SlidersHorizontal, Smartphone, Sun, Tablet } from "lucide-react"
+import { useCallback, useEffect, useId, useState, type ReactNode } from "react"
 import {
   Badge,
   Button,
@@ -11,7 +12,9 @@ import {
   PortalContainerProvider,
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
   Sheet,
@@ -22,23 +25,34 @@ import {
   SheetTitle,
   SheetTrigger,
   Switch,
+  ToggleGroup,
+  ToggleGroupItem,
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
   cn,
 } from "@jairus/ui"
-import { DEFAULT_PALETTE, PALETTE_CATALOG } from "@jairus/ui/theme"
+import { accentColor, DEFAULT_PALETTE, PALETTE_CATALOG } from "@jairus/ui/theme"
+import { SpecLegend, type SpecKind } from "./spec"
 
+export type AppId = "portal" | "admin" | "components"
 export type Device = "desktop" | "tablet" | "phone"
 
 export interface Settings {
+  /** The view: an app's screens, or the design system. */
+  app: AppId
+  /** The app's screen, or the Components view's section. */
+  screen: string
+  /** Who is signed in (an organization role, or a staff role); unused by the Components view. */
+  role: string
   palette: string
   dark: boolean
   radius: string
   density: string
   mobile: string
   device: Device
-  /** The open tab (component.html) or screen (the app mocks). */
-  tab: string
-  /** The app mocks: who is signed in (an organization role, or a staff role). */
-  role: string
+  /** Spec notes shown. */
+  spec: boolean
 }
 
 /** Real device viewports: the framed page gets exactly this width and height, so every breakpoint
@@ -48,17 +62,21 @@ const DEVICES: Record<Exclude<Device, "desktop">, { label: string; width: number
   phone: { label: "Phone", width: 390, height: 844 },
 }
 
+const APP_IDS: readonly AppId[] = ["portal", "admin", "components"]
+
 /** The view as URL parameters (shareable; the device frame loads the page with them). */
 export const toParams = (s: Settings, extra: Record<string, string> = {}) =>
   new URLSearchParams({
+    app: s.app,
+    screen: s.screen,
+    ...(s.role && s.app !== "components" ? { role: s.role } : {}),
     palette: s.palette,
     mode: s.dark ? "dark" : "light",
     ...(s.radius ? { radius: s.radius } : {}),
     ...(s.density ? { density: s.density } : {}),
     ...(s.mobile ? { mobile: s.mobile } : {}),
-    tab: s.tab,
-    ...(s.role ? { role: s.role } : {}),
     ...(s.device !== "desktop" ? { device: s.device } : {}),
+    ...(s.spec ? { spec: "1" } : {}),
     ...extra,
   })
 
@@ -76,21 +94,24 @@ function apply(settings: Settings, appMode: AppModeRule) {
   }
 }
 
-/** Reads the view from the URL (#palette=…&mode=dark&radius=…&density=…&mobile=app&tab=…&role=…
- *  &device=phone) and applies it to <html> before the first render, so nothing flashes.
- *  `embedded=1` is the page inside the device frame. */
-export function boot(defaults: { tab: string; role?: string }, appMode: AppModeRule) {
+/** Reads the view from the URL (#app=portal&screen=members&role=owner&palette=…&mode=dark&radius=…
+ *  &density=…&mobile=app&device=phone&spec=1) and applies it to <html> before the first render, so
+ *  nothing flashes. `embedded=1` is the page inside the device frame. */
+export function boot(defaults: (app: AppId) => { screen: string; role: string }, appMode: AppModeRule) {
   const params = new URLSearchParams(location.hash.slice(1))
+  const app = APP_IDS.find((id) => id === params.get("app")) ?? "portal"
   const device = params.get("device")
   const initial: Settings = {
+    app,
+    screen: params.get("screen") ?? defaults(app).screen,
+    role: params.get("role") ?? defaults(app).role,
     palette: params.get("palette") ?? DEFAULT_PALETTE,
     dark: params.get("mode") === "dark",
     radius: params.get("radius") ?? "",
     density: params.get("density") ?? "",
     mobile: params.get("mobile") ?? "",
     device: device === "tablet" || device === "phone" ? device : "desktop",
-    tab: params.get("tab") ?? defaults.tab,
-    role: params.get("role") ?? defaults.role ?? "",
+    spec: params.get("spec") === "1",
   }
   apply(initial, appMode)
   return { initial, embedded: params.get("embedded") === "1" }
@@ -99,7 +120,7 @@ export function boot(defaults: { tab: string; role?: string }, appMode: AppModeR
 /** The view's state: applied to <html> and mirrored in the URL on every change. */
 export function useSettings(initial: Settings, embedded: boolean, appMode: AppModeRule) {
   const [settings, setSettings] = useState(initial)
-  const set = (patch: Partial<Settings>) => setSettings((current) => ({ ...current, ...patch }))
+  const set = useCallback((patch: Partial<Settings>) => setSettings((current) => ({ ...current, ...patch })), [])
   useEffect(() => {
     apply(settings, appMode)
     if (!embedded) history.replaceState(null, "", `#${toParams(settings)}`)
@@ -107,93 +128,211 @@ export function useSettings(initial: Settings, embedded: boolean, appMode: AppMo
   return [settings, set] as const
 }
 
-/** The review toolbar. `extra` holds the page's own pickers (screen, signed-in role). Phones get one
- *  row and the controls in a sheet, so the toolbar never fills the screen; `compact` (the app mocks)
- *  keeps only `extra` in the bar at every width, so the app below keeps its height. */
-export function SettingsBar({
-  title,
-  settings,
-  set,
-  extra,
-  mobileMode = true,
-  compact = false,
-}: {
-  title: string
+export interface PickerItem {
+  id: string
+  label: string
+  group: string
+}
+
+export interface ToolbarProps {
   settings: Settings
   set: (patch: Partial<Settings>) => void
-  extra?: ReactNode
-  mobileMode?: boolean
-  compact?: boolean
-}) {
+  apps: readonly { id: AppId; label: string }[]
+  switchApp: (app: AppId) => void
+  /** The screen (an app) or section (Components) picker. */
+  screens: readonly PickerItem[]
+  screenLabel: string
+  /** Who may be signed in; absent for the Components view. */
+  roles?: readonly { id: string; label: string }[]
+  /** Whether the mobile app mode applies to this view (admin: never). */
+  mobileMode: boolean
+  legend: readonly SpecKind[]
+}
+
+/** The review toolbar, in the order of the screen spec: app, screen, signed in as, device, palette,
+ *  mode, Spec notes; radius, density and the mobile app mode in the View sheet. Narrow screens keep
+ *  the app switch and the View sheet in the bar; the sheet holds every control at every width. */
+export function Toolbar(props: ToolbarProps) {
+  const { settings, set, apps, switchApp } = props
   return (
-    <div className="sticky top-0 z-40 flex items-center gap-3 border-b bg-card/90 px-4 py-3 backdrop-blur sm:flex-wrap sm:px-6">
-      <span className="font-heading text-lg font-semibold">{title}</span>
-      <Badge variant="outline">review</Badge>
-      <div className="ml-auto hidden flex-wrap items-center gap-3 sm:flex">
-        {extra}
-        {compact ? null : <ViewControls settings={settings} set={set} mobileMode={mobileMode} />}
+    <div data-review="toolbar" className="sticky top-0 z-40 grid gap-2 border-b bg-card/95 px-4 py-2.5 backdrop-blur sm:px-6">
+      <div className="flex items-center gap-3">
+        <span className="flex shrink-0 items-center gap-2">
+          <span className="font-heading text-lg font-semibold">Jairus</span>
+          <Badge variant="outline" className="max-sm:hidden 2xl:inline-flex xl:hidden">
+            review
+          </Badge>
+        </span>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          size="sm"
+          aria-label="App"
+          value={settings.app}
+          onValueChange={(value) => value && switchApp(value as AppId)}
+        >
+          {apps.map((a) => (
+            <ToggleGroupItem key={a.id} value={a.id}>
+              {a.label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+        <div className="hidden items-center gap-2 md:flex">
+          <ScreenPicker {...props} />
+          {props.roles ? <RolePicker {...props} roles={props.roles} /> : null}
+        </div>
+        <div className="ml-auto hidden items-center gap-2 xl:flex">
+          <DevicePicker settings={settings} set={set} />
+          <PalettePicker settings={settings} set={set} />
+          <ModePicker settings={settings} set={set} />
+          <SpecSwitch settings={settings} set={set} />
+        </div>
+        <Sheet>
+          <SheetTrigger asChild>
+            <Button variant="outline" size="sm" className="max-xl:ml-auto">
+              <SlidersHorizontal /> View
+            </Button>
+          </SheetTrigger>
+          <SheetContent side="right">
+            <SheetHeader>
+              <SheetTitle>View</SheetTitle>
+              <SheetDescription>What to show, and how: screen, role, device, palette, mode, radius, density and Spec notes.</SheetDescription>
+            </SheetHeader>
+            <SheetBody className="grid content-start gap-4">
+              <ScreenPicker {...props} />
+              {props.roles ? <RolePicker {...props} roles={props.roles} /> : null}
+              <DevicePicker settings={settings} set={set} />
+              <PalettePicker settings={settings} set={set} wrap />
+              <ModePicker settings={settings} set={set} />
+              <ViewOptions settings={settings} set={set} mobileMode={props.mobileMode} />
+              <SpecSwitch settings={settings} set={set} />
+            </SheetBody>
+          </SheetContent>
+        </Sheet>
       </div>
-      <Sheet>
-        <SheetTrigger asChild>
-          <Button variant="outline" size="sm" className={cn(compact ? "max-sm:ml-auto" : "ml-auto sm:hidden")}>
-            <SlidersHorizontal /> View
-          </Button>
-        </SheetTrigger>
-        <SheetContent side={compact ? "right" : "bottom"}>
-          <SheetHeader>
-            <SheetTitle>View</SheetTitle>
-            <SheetDescription>What to show, and how: device, palette, mode, radius and density.</SheetDescription>
-          </SheetHeader>
-          <SheetBody className="flex flex-wrap items-center gap-3">
-            {extra}
-            <ViewControls settings={settings} set={set} mobileMode={mobileMode} />
-          </SheetBody>
-        </SheetContent>
-      </Sheet>
+      {settings.spec ? <SpecLegend kinds={props.legend} /> : null}
     </div>
   )
 }
 
-function ViewControls({ settings, set, mobileMode }: { settings: Settings; set: (patch: Partial<Settings>) => void; mobileMode: boolean }) {
-  const { palette, dark, radius, density, mobile, device } = settings
-  const darkId = useId()
+type Controls = { settings: Settings; set: (patch: Partial<Settings>) => void }
+
+function ScreenPicker({ settings, set, screens, screenLabel }: ToolbarProps) {
+  const groups = [...new Set(screens.map((s) => s.group))]
+  return (
+    <Select value={settings.screen} onValueChange={(screen) => set({ screen })}>
+      <SelectTrigger size="sm" className="w-52" aria-label={screenLabel}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {groups.map((group) => (
+          <SelectGroup key={group}>
+            <SelectLabel>{group}</SelectLabel>
+            {screens
+              .filter((s) => s.group === group)
+              .map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.label}
+                </SelectItem>
+              ))}
+          </SelectGroup>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+function RolePicker({ settings, set, roles }: ToolbarProps & { roles: NonNullable<ToolbarProps["roles"]> }) {
+  return (
+    <Select value={settings.role} onValueChange={(role) => set({ role })}>
+      <SelectTrigger size="sm" className="w-48" aria-label="Signed in as">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {roles.map((r) => (
+          <SelectItem key={r.id} value={r.id}>
+            {r.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+const DEVICE_ICONS = { desktop: Monitor, tablet: Tablet, phone: Smartphone } as const
+
+function DevicePicker({ settings, set }: Controls) {
+  return (
+    <ToggleGroup type="single" variant="outline" size="sm" aria-label="Device" value={settings.device} onValueChange={(value) => value && set({ device: value as Device })}>
+      {(["desktop", "tablet", "phone"] as const).map((d) => {
+        const Icon = DEVICE_ICONS[d]
+        const label = d[0]!.toUpperCase() + d.slice(1)
+        return (
+          <ToggleGroupItem key={d} value={d} aria-label={label} title={label}>
+            <Icon aria-hidden />
+          </ToggleGroupItem>
+        )
+      })}
+    </ToggleGroup>
+  )
+}
+
+/** The whole @jairus/ui palette catalogue as swatches, each in its primary colour. */
+function PalettePicker({ settings, set, wrap = false }: Controls & { wrap?: boolean }) {
+  return (
+    <ToggleGroup
+      type="single"
+      size="sm"
+      aria-label="Palette"
+      value={settings.palette}
+      onValueChange={(value) => value && set({ palette: value })}
+      className={cn(wrap && "flex-wrap")}
+    >
+      {PALETTE_CATALOG.map((p) => (
+        <Tooltip key={p.id}>
+          <TooltipTrigger asChild>
+            <ToggleGroupItem value={p.id} aria-label={p.label} className="min-w-0 rounded-md! px-1">
+              <span aria-hidden className="size-4 rounded-full ring-1 ring-border ring-offset-1 ring-offset-card" style={{ background: accentColor(p.id) }} />
+            </ToggleGroupItem>
+          </TooltipTrigger>
+          <TooltipContent>{p.label}</TooltipContent>
+        </Tooltip>
+      ))}
+    </ToggleGroup>
+  )
+}
+
+function ModePicker({ settings, set }: Controls) {
+  return (
+    <ToggleGroup type="single" variant="outline" size="sm" aria-label="Mode" value={settings.dark ? "dark" : "light"} onValueChange={(value) => value && set({ dark: value === "dark" })}>
+      <ToggleGroupItem value="light" aria-label="Light" title="Light">
+        <Sun aria-hidden />
+      </ToggleGroupItem>
+      <ToggleGroupItem value="dark" aria-label="Dark" title="Dark">
+        <Moon aria-hidden />
+      </ToggleGroupItem>
+    </ToggleGroup>
+  )
+}
+
+function SpecSwitch({ settings, set }: Controls) {
+  const id = useId()
+  return (
+    <div className="flex items-center gap-2">
+      <Switch id={id} checked={settings.spec} onCheckedChange={(spec) => set({ spec })} />
+      <Label htmlFor={id} className="whitespace-nowrap">
+        Spec notes
+      </Label>
+    </div>
+  )
+}
+
+function ViewOptions({ settings, set, mobileMode }: Controls & { mobileMode: boolean }) {
+  const { radius, density, mobile } = settings
   return (
     <>
-      <div role="radiogroup" aria-label="Device" className="flex rounded-md border bg-muted p-0.5">
-        {(["desktop", "tablet", "phone"] as const).map((d) => {
-          const Icon = { desktop: Monitor, tablet: Tablet, phone: Smartphone }[d]
-          return (
-            <button
-              key={d}
-              type="button"
-              role="radio"
-              aria-checked={device === d}
-              onClick={() => set({ device: d })}
-              className={cn(
-                "flex h-control-xs items-center gap-1.5 rounded-sm px-2.5 text-sm font-medium text-muted-foreground transition-colors focus-ring [&_svg]:size-4",
-                device === d && "bg-card text-foreground shadow-xs",
-              )}
-            >
-              <Icon aria-hidden />
-              {d[0]!.toUpperCase() + d.slice(1)}
-            </button>
-          )
-        })}
-      </div>
-      <Select value={palette} onValueChange={(value) => set({ palette: value })}>
-        <SelectTrigger size="sm" className="w-48" aria-label="Palette">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {PALETTE_CATALOG.map((p) => (
-            <SelectItem key={p.id} value={p.id}>
-              {p.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
       <Select value={radius || "default"} onValueChange={(v) => set({ radius: v === "default" ? "" : v })}>
-        <SelectTrigger size="sm" className="w-36" aria-label="Radius">
+        <SelectTrigger size="sm" className="w-48" aria-label="Radius">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -205,7 +344,7 @@ function ViewControls({ settings, set, mobileMode }: { settings: Settings; set: 
         </SelectContent>
       </Select>
       <Select value={density || "comfortable"} onValueChange={(v) => set({ density: v === "comfortable" ? "" : v })}>
-        <SelectTrigger size="sm" className="w-36" aria-label="Density">
+        <SelectTrigger size="sm" className="w-48" aria-label="Density">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -218,7 +357,7 @@ function ViewControls({ settings, set, mobileMode }: { settings: Settings; set: 
       </Select>
       {mobileMode ? (
         <Select value={mobile || "responsive"} onValueChange={(v) => set({ mobile: v === "responsive" ? "" : v })}>
-          <SelectTrigger size="sm" className="w-36" aria-label="Mobile mode">
+          <SelectTrigger size="sm" className="w-48" aria-label="Mobile mode">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -227,10 +366,6 @@ function ViewControls({ settings, set, mobileMode }: { settings: Settings; set: 
           </SelectContent>
         </Select>
       ) : null}
-      <div className="flex items-center gap-2">
-        <Switch id={darkId} checked={dark} onCheckedChange={(value) => set({ dark: value })} />
-        <Label htmlFor={darkId}>Dark</Label>
-      </div>
     </>
   )
 }
@@ -279,22 +414,11 @@ export function Frame({ children, scroll = false, className }: { children: React
   )
 }
 
-export function BrandMark({ mark }: { mark: ReactNode }) {
-  return <span className="grid size-7 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground [&_svg]:size-4">{mark}</span>
-}
-
-export function Brand({ name, mark, tag }: { name: string; mark: ReactNode; tag?: string }) {
-  return (
-    <a href="#" className="flex min-w-0 items-center gap-2 rounded-md px-1 focus-ring" onClick={(e) => e.preventDefault()}>
-      <BrandMark mark={mark} />
-      <span className="truncate font-heading text-lg font-semibold">{name}</span>
-      {tag ? (
-        <Badge variant="outline" className="shrink-0">
-          {tag}
-        </Badge>
-      ) : null}
-    </a>
-  )
+/** The sample brand's logos, the starter's neutral mark, inline (the showcase is one HTML file): drawn
+ *  with @jairus/ui's BrandLockup, as the starter draws its product's brand. */
+export const SAMPLE_LOGO = {
+  light: "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2232%22%20height%3D%2232%22%20role%3D%22img%22%20aria-label%3D%22Logo%22%3E%3Ctitle%3ELogo%3C%2Ftitle%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2228%22%20height%3D%2228%22%20rx%3D%227%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%225%22%20fill%3D%22currentColor%22%2F%3E%3C%2Fsvg%3E",
+  dark: "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20color%3D%22white%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2232%22%20height%3D%2232%22%20role%3D%22img%22%20aria-label%3D%22Logo%22%3E%3Ctitle%3ELogo%3C%2Ftitle%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2228%22%20height%3D%2228%22%20rx%3D%227%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%225%22%20fill%3D%22currentColor%22%2F%3E%3C%2Fsvg%3E",
 }
 
 /** Top-bar actions both apps share: notifications (with an unread dot) and help. */

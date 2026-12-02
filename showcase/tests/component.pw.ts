@@ -1,23 +1,28 @@
-// component.html in a real browser, per device (playwright.config.ts projects): layout fits the
-// screen, touch sizing follows the input (not the width), the phone patterns (sheets) appear in app
-// mode, and axe passes with real colour contrast. Each view's screenshot is attached to the report.
-// The app shell and pages are checked on the app mocks (mockups.pw.ts).
+// The Components view of index.html in a real browser, per device (playwright.config.ts projects):
+// layout fits the screen, touch sizing follows the input (not the width), the phone patterns
+// (sheets) appear in app mode, and axe passes with real colour contrast. Each view's screenshot is
+// attached to the report. The app shell and pages are checked on the Portal and Admin views
+// (mockups.pw.ts); the toolbar and Spec notes in review.pw.ts.
 import { expect, test, type Page } from "@playwright/test"
 import { createRequire } from "node:module"
 
-const PAGE = new URL("../component.html", import.meta.url).href
+const PAGE = new URL("../index.html", import.meta.url).href
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js")
 
+// Each tab, and the section the view opens it at.
 const TABS = [
-  ["foundations", "Foundations"],
-  ["components", "Components"],
-  ["auth", "Sign-in"],
-  ["a11y", "Accessibility"],
+  ["foundations", "Foundations", "colour-tokens"],
+  ["components", "Components", "buttons"],
+  ["auth", "Sign-in", "auth-pages"],
+  ["a11y", "Accessibility", "contrast"],
 ] as const
 
+/** Opens the Components view at a tab (its first section). */
 async function open(page: Page, view: Record<string, string>) {
-  await page.goto(`${PAGE}#${new URLSearchParams({ palette: "obsidian-gold", mode: "light", ...view })}`, { waitUntil: "domcontentloaded" })
-  const label = TABS.find(([id]) => id === (view.tab ?? "components"))![1]
+  const { tab = "components", ...rest } = view
+  const screen = TABS.find(([id]) => id === tab)![2]
+  await page.goto(`${PAGE}#${new URLSearchParams({ app: "components", screen, palette: "obsidian-gold", mode: "light", ...rest })}`, { waitUntil: "domcontentloaded" })
+  const label = TABS.find(([id]) => id === tab)![1]
   await expect(page.getByRole("tab", { name: label, selected: true })).toBeVisible()
 }
 
@@ -56,8 +61,9 @@ for (const tab of ["components", "auth"] as const) {
     for (const mode of ["light", "dark"]) {
       await open(page, { tab, mode })
       await page.addScriptTag({ path: AXE })
-      // The Sign-in tab shows four whole auth pages side by side, each with its own <main> (alone in an app).
-      const pages = tab === "auth" ? ["landmark-no-duplicate-main", "landmark-unique"] : []
+      // The Sign-in tab shows four whole auth pages side by side in its section, each with its own <main>
+      // (alone and top-level in an app).
+      const pages = tab === "auth" ? ["landmark-no-duplicate-main", "landmark-unique", "landmark-main-is-top-level"] : []
       const violations = await page.evaluate(async (off) => {
         const axe = (window as unknown as { axe: { run: (ctx: unknown, opts: unknown) => Promise<{ violations: { id: string; nodes: { target: string[] }[] }[] }> } }).axe
         const rules = Object.fromEntries(["region", ...off].map((id) => [id, { enabled: false }]))
@@ -98,7 +104,7 @@ test("the device switch frames the page at the device's exact viewport", async (
   test.skip(info.project.name !== "desktop", "the switch is a desktop review tool")
   for (const [device, width, height] of [["tablet", 820, 1180], ["phone", 390, 844]] as const) {
     // Only the hash differs between devices, so reload to boot the page with it.
-    await page.goto(`${PAGE}#${new URLSearchParams({ palette: "obsidian-gold", mode: "light", tab: "components", device })}`, { waitUntil: "domcontentloaded" })
+    await page.goto(`${PAGE}#${new URLSearchParams({ app: "components", screen: "buttons", palette: "obsidian-gold", mode: "light", device })}`, { waitUntil: "domcontentloaded" })
     await page.reload({ waitUntil: "domcontentloaded" })
     await expect(page.getByRole("radio", { name: new RegExp(device, "i") })).toHaveAttribute("aria-checked", "true")
     const frame = page.frameLocator(`iframe[title="${device === "phone" ? "Phone" : "Tablet"} preview"]`)
@@ -149,7 +155,7 @@ test("auth pages: the brand panel beside the form from 1024px, the form alone on
   await expect(signIn.getByRole("button", { name: "Show password" })).toHaveCount(1)
 
   const forgot = page.getByRole("main").nth(2)
-  await forgot.getByLabel("Email", { exact: true }).fill("ana@acme.test")
+  await forgot.getByLabel("Email", { exact: true }).fill("ana@jairus.test")
   await forgot.getByRole("button", { name: "Send reset link" }).click()
   const done = forgot.getByRole("status")
   await expect(done.getByText("Check your inbox")).toBeVisible()

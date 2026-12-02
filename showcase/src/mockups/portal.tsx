@@ -1,9 +1,8 @@
-// portal.html: every screen of the portal (the members' app), with sample data, clickable. Roles
+// The Portal view: every screen of the portal (the members' app), with sample data, clickable. Roles
 // follow the use cases: billing, export, transfer and delete are the owner's; members and
 // invitations are managed by owners and admins; anyone may leave.
 import {
   ArrowRightLeft,
-  Building2,
   Check,
   CreditCard,
   Download,
@@ -64,7 +63,9 @@ import {
   Progress,
   RadioGroup,
   RadioGroupItem,
+  BrandLockup,
   ResetPasswordForm,
+  VerifyEmailForm,
   SearchTrigger,
   SectionCard,
   Select,
@@ -88,8 +89,9 @@ import {
   type Crumb,
   type NavGroup,
 } from "@jairus/ui"
-import { Brand, BrandMark, TopbarActions } from "../kit"
-import { Act, FormColumn, Gap, later, mount, navigate, useHeaderAction, type MockContext, type Screen } from "./mock-kit"
+import { SAMPLE_LOGO, TopbarActions } from "../kit"
+import { Spec } from "../spec"
+import { Act, FormColumn, Gap, later, navigate, useHeaderAction, type MockApp, type MockContext, type Screen } from "./mock-kit"
 
 type OrgRole = "owner" | "admin" | "member"
 const isManager = (role: string) => role === "owner" || role === "admin"
@@ -112,8 +114,8 @@ const SCREENS: Screen[] = [
 ]
 
 // ── Sample data ─────────────────────────────────────────────────────────────────────────
-const ME = { name: "Ana Silva", email: "ana@acme.test" }
-const ORG = { id: "acme", name: "Acme Industries" }
+const ME = { name: "Ana Silva", email: "ana@jairus.test" }
+const ORG = { id: "jairus", name: "Jairus" }
 
 interface Member {
   name: string
@@ -127,15 +129,15 @@ interface Member {
 function membersFor(role: OrgRole): Member[] {
   return [
     { ...ME, role, joined: "Mar 2030", you: true },
-    { name: "Ben Okafor", email: "ben@acme.test", role: role === "owner" ? "admin" : "owner", joined: "Mar 2030" },
-    { name: "Chen Wei", email: "chen@acme.test", role: "member", joined: "Jun 2030" },
-    { name: "Dana Ruiz", email: "dana@acme.test", role: "member", joined: "Nov 2030" },
+    { name: "Ben Okafor", email: "ben@jairus.test", role: role === "owner" ? "admin" : "owner", joined: "Mar 2030" },
+    { name: "Chen Wei", email: "chen@jairus.test", role: "member", joined: "Jun 2030" },
+    { name: "Dana Ruiz", email: "dana@jairus.test", role: "member", joined: "Nov 2030" },
   ]
 }
 
-const INVITATIONS = [{ email: "eve@acme.test", role: "member", invitedBy: "Ben Okafor", expires: "in 6 days" }]
+const INVITATIONS = [{ email: "eve@jairus.test", role: "member", invitedBy: "Ben Okafor", expires: "in 6 days" }]
 
-// Acme's catalog (branding/src/plans.ts); prices live in Stripe, these are samples.
+// Jairus's catalog (branding/src/plans.ts); prices live in Stripe, these are samples.
 const PLANS = [
   { id: "free", name: "Free", price: "$0", seats: 1, features: ["1 seat", "Core features"] },
   { id: "basic", name: "Basic", price: "$19", seats: 3, features: ["3 seats", "Data export"] },
@@ -161,19 +163,21 @@ function Shell({ path, crumbs, children }: { path: string; crumbs: Crumb[]; chil
     <AppShell
       className="h-full"
       currentPath={path}
-      brand={<Brand name="Acme" mark={<Building2 />} />}
-      brandMark={<BrandMark mark={<Building2 />} />}
+      brand={<BrandLockup name="Jairus" logo={SAMPLE_LOGO} href="#" />}
+      brandMark={<BrandLockup name="Jairus" logo={SAMPLE_LOGO} href="#" compact />}
       context={
-        <WorkspaceSwitcher
-          current={{ id: ORG.id, name: ORG.name, description: "Pro" }}
-          workspaces={[
-            { id: ORG.id, name: ORG.name, description: "Pro", href: "/dashboard" },
-            { id: "personal", name: "Ana Silva", description: "Free · Personal", href: "/dashboard" },
-            { id: "north", name: "Northwind", description: "Basic", href: "/dashboard" },
-          ]}
-          actions={[{ label: "Create organization", href: "/organizations/new", icon: <Plus /> }]}
-          label="Organizations"
-        />
+        <Spec kind="slot" note="context · WorkspaceSwitcher">
+          <WorkspaceSwitcher
+            current={{ id: ORG.id, name: ORG.name, description: "Pro" }}
+            workspaces={[
+              { id: ORG.id, name: ORG.name, description: "Pro", href: "/dashboard" },
+              { id: "personal", name: "Ana Silva", description: "Free · Personal", href: "/dashboard" },
+              { id: "north", name: "Northwind", description: "Basic", href: "/dashboard" },
+            ]}
+            actions={[{ label: "Create organization", href: "/organizations/new", icon: <Plus /> }]}
+            label="Organizations"
+          />
+        </Spec>
       }
       nav={NAV}
       secondaryNav={[
@@ -181,8 +185,16 @@ function Shell({ path, crumbs, children }: { path: string; crumbs: Crumb[]; chil
         { label: "Help & support", href: "/help", icon: <LifeBuoy /> },
       ]}
       breadcrumbs={crumbs}
-      search={<SearchTrigger onOpen={() => toast("The command menu opens here.")} />}
-      actions={<TopbarActions unread />}
+      search={
+        <Spec kind="slot" note="search · SearchTrigger" inline>
+          <SearchTrigger onOpen={() => toast("The command menu opens here.")} />
+        </Spec>
+      }
+      actions={
+        <Spec kind="slot" note="actions" inline align="end" className="flex items-center gap-1">
+          <TopbarActions unread />
+        </Spec>
+      }
       footer={<UserMenu name={ME.name} email={ME.email} signOutAction={async () => void navigate("/sign-in")} items={[{ label: "Profile", href: "/profile", icon: <UserRound /> }]} />}
     >
       <PageContent>{children}</PageContent>
@@ -292,7 +304,9 @@ function Dashboard({ role }: { role: OrgRole }) {
               </div>
               <p className="text-muted-foreground">10 seats, data export and priority support.</p>
             </div>
-            <SeatUsage used={4} limit={10} />
+            <Spec kind="plan" note="seats: free 1, basic 3, pro 10 (members + pending invitations)">
+              <SeatUsage used={4} limit={10} />
+            </Spec>
           </CardContent>
         </Card>
       </div>
@@ -324,7 +338,7 @@ function InviteDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (op
             await later(null)
             setPending(false)
             onOpenChange(false)
-            toast.success("Invitation sent", { description: "eve@acme.test can join as a member." })
+            toast.success("Invitation sent", { description: "eve@jairus.test can join as a member." })
           }}
         >
           <Field name="email" label="Email">
@@ -484,6 +498,9 @@ function Members({ role }: { role: OrgRole }) {
                 actions={(i) => [{ label: "Revoke invitation", icon: <Trash2 />, destructive: true, onSelect: () => toast(`Revoked the invitation for ${i.email}`) }]}
               />
             </ListWorkspace>
+            <Spec kind="policy" note="organization.invitationTtlDays: 7" inline className="mt-3">
+              <p className="text-sm text-muted-foreground">Invitations expire after 7 days.</p>
+            </Spec>
           </TabsContent>
         ) : null}
       </Tabs>
@@ -516,7 +533,9 @@ function Billing({ role }: { role: OrgRole }) {
             </div>
             <p className="text-muted-foreground">$49 per month, billed monthly</p>
           </div>
-          <SeatUsage used={4} limit={10} />
+          <Spec kind="plan" note="seats: free 1, basic 3, pro 10 (members + pending invitations)">
+            <SeatUsage used={4} limit={10} />
+          </Spec>
         </CardContent>
       </Card>
       <section aria-labelledby="plans" className="grid gap-4">
@@ -526,46 +545,48 @@ function Billing({ role }: { role: OrgRole }) {
           </h2>
           <p className="text-muted-foreground">Upgrades start at once; a downgrade starts at the next renewal.</p>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {PLANS.map((plan) => {
-            const current = plan.id === CURRENT_PLAN
-            return (
-              <Card key={plan.id} className={current ? "h-full border-primary ring-1 ring-primary" : "h-full"}>
-                <CardHeader>
-                  <CardTitle>{plan.name}</CardTitle>
-                  <CardDescription>
-                    <span className="font-heading text-3xl font-semibold text-foreground">{plan.price}</span> per month
-                  </CardDescription>
-                  <CardAction>
-                    {current ? (
-                      <Badge variant="outline">Current plan</Badge>
-                    ) : owner ? (
-                      <Act
-                        icon={<ArrowRightLeft />}
-                        label={`Switch to ${plan.name}`}
-                        size="sm"
-                        onClick={() => toast(plan.id === "free" ? "Opening the billing portal to cancel…" : `Opening Stripe Checkout for ${plan.name}…`)}
-                      />
-                    ) : null}
-                  </CardAction>
-                </CardHeader>
-                <CardContent className="flex-1">
-                  <ul className="grid gap-2">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex items-center gap-2">
-                        <Check aria-hidden className="size-4 shrink-0 text-success" />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-                <CardFooter className="border-t text-sm text-muted-foreground">
-                  {plan.seats === 1 ? "For one person" : `Up to ${plan.seats} seats`}
-                </CardFooter>
-              </Card>
-            )
-          })}
-        </div>
+        <Spec kind="plan" note="branding/plans.ts: catalog, features, limits">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {PLANS.map((plan) => {
+              const current = plan.id === CURRENT_PLAN
+              return (
+                <Card key={plan.id} className={current ? "h-full border-primary ring-1 ring-primary" : "h-full"}>
+                  <CardHeader>
+                    <CardTitle>{plan.name}</CardTitle>
+                    <CardDescription>
+                      <span className="font-heading text-3xl font-semibold text-foreground">{plan.price}</span> per month
+                    </CardDescription>
+                    <CardAction>
+                      {current ? (
+                        <Badge variant="outline">Current plan</Badge>
+                      ) : owner ? (
+                        <Act
+                          icon={<ArrowRightLeft />}
+                          label={`Switch to ${plan.name}`}
+                          size="sm"
+                          onClick={() => toast(plan.id === "free" ? "Opening the billing portal to cancel…" : `Opening Stripe Checkout for ${plan.name}…`)}
+                        />
+                      ) : null}
+                    </CardAction>
+                  </CardHeader>
+                  <CardContent className="flex-1">
+                    <ul className="grid gap-2">
+                      {plan.features.map((f) => (
+                        <li key={f} className="flex items-center gap-2">
+                          <Check aria-hidden className="size-4 shrink-0 text-success" />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                  <CardFooter className="border-t text-sm text-muted-foreground">
+                    {plan.seats === 1 ? "For one person" : `Up to ${plan.seats} seats`}
+                  </CardFooter>
+                </Card>
+              )
+            })}
+          </div>
+        </Spec>
       </section>
     </Shell>
   )
@@ -584,13 +605,17 @@ function OrgSettings({ role }: { role: OrgRole }) {
         <Gap>there is no rename use case yet (tenancy has create, delete, restore, export, transfer). Add `renameOrganization` before this page is built.</Gap>
       </SectionCard>
       {owner ? (
-        <SectionCard
-          title="Export data"
-          description="Every member, invitation and audit entry, as a JSON file."
-          action={<Act icon={<Download />} label="Export data" onClick={() => toast.success("Export ready", { description: "acme-industries.json downloaded." })} />}
-        >
-          <p className="text-muted-foreground">Only owners can export. The export is recorded in the audit log.</p>
-        </SectionCard>
+        <Spec kind="plan" note="feature: export (Basic and Pro)" section="page-sections">
+          <SectionCard
+            title="Export data"
+            description="Every member, invitation and audit entry, as a JSON file."
+            action={<Act icon={<Download />} label="Export data" onClick={() => toast.success("Export ready", { description: "jairus.json downloaded." })} />}
+          >
+            <Spec kind="plugin" note="exportData: each plugin adds its own tables">
+              <p className="text-muted-foreground">Only owners can export. The export is recorded in the audit log.</p>
+            </Spec>
+          </SectionCard>
+        </Spec>
       ) : null}
       {owner ? (
         <SectionCard title="Transfer ownership" description="Make an admin the owner. You become an admin." defaultOpen={false}>
@@ -634,27 +659,29 @@ function OrgSettings({ role }: { role: OrgRole }) {
         )}
       </SectionCard>
       {owner ? (
-        <SectionCard
-          title="Danger zone"
-          description="Delete this organization."
-          defaultOpen={false}
-          className="border-destructive/40"
-          action={
-            <ConfirmDialog
-              trigger={<Act icon={<Trash2 />} label="Delete organization" variant="destructive" />}
-              title={`Delete ${ORG.name}?`}
-              description="Members lose access at once. You can restore it within 14 days; then it is erased."
-              confirmLabel="Delete organization"
-              destructive
-              onConfirm={async () => {
-                await later(undefined)
-                navigate("/organization-deleted")
-              }}
-            />
-          }
-        >
-          <p className="text-muted-foreground">Deleting removes every member&apos;s access after a 14-day grace period.</p>
-        </SectionCard>
+        <Spec kind="policy" note="organization.deleteGraceDays: 14" section="page-sections">
+          <SectionCard
+            title="Danger zone"
+            description="Delete this organization."
+            defaultOpen={false}
+            className="border-destructive/40"
+            action={
+              <ConfirmDialog
+                trigger={<Act icon={<Trash2 />} label="Delete organization" variant="destructive" />}
+                title={`Delete ${ORG.name}?`}
+                description="Members lose access at once. You can restore it within 14 days; then it is erased."
+                confirmLabel="Delete organization"
+                destructive
+                onConfirm={async () => {
+                  await later(undefined)
+                  navigate("/organization-deleted")
+                }}
+              />
+            }
+          >
+            <p className="text-muted-foreground">Deleting removes every member&apos;s access after a 14-day grace period.</p>
+          </SectionCard>
+        </Spec>
       ) : null}
       </FormColumn>
     </Shell>
@@ -739,12 +766,12 @@ function DeletedOrg({ role }: { role: OrgRole }) {
 }
 
 // ── Signed out ─────────────────────────────────────────────────────────────────────────
-const brand = <Brand name="Acme" mark={<Building2 />} />
+const brand = <BrandLockup name="Jairus" logo={SAMPLE_LOGO} />
 const LEGAL = (
-  <>
+  <Spec kind="policy" note="brand.legal: terms, privacy" inline>
     By continuing you agree to the <a className="underline underline-offset-2 hover:text-foreground" href="#">Terms</a> and{" "}
     <a className="underline underline-offset-2 hover:text-foreground" href="#">Privacy policy</a>.
-  </>
+  </Spec>
 )
 const ASIDE = {
   headline: "Everything your members need, in one calm place.",
@@ -769,17 +796,19 @@ function SignedOut({ screen }: { screen: Screen }) {
   switch (screen.id) {
     case "sign-in":
       return (
-        <AuthLayout className="min-h-full" brand={brand} title="Welcome back" description="Sign in to your Acme workspace." aside={ASIDE} legal={LEGAL} footer={<>New to Acme? {linkTo("/sign-up", "Create an account")}</>}>
-          <SignInForm
-            action={async (_, data) => {
-              await later(null)
-              if (String(data.get("password")).length < 4) return { error: "Invalid email or password", values: { email: String(data.get("email")) } }
-              navigate("/dashboard")
-              return {}
-            }}
-            forgotPasswordHref="/forgot-password"
-            social={social}
-          />
+        <AuthLayout className="min-h-full" brand={brand} title="Welcome back" description="Sign in to your Jairus workspace." aside={ASIDE} legal={LEGAL} footer={<>New to Jairus? {linkTo("/sign-up", "Create an account")}</>}>
+          <Spec kind="policy" note="signIn.socialProviders: google" section="auth-pages">
+            <SignInForm
+              action={async (_, data) => {
+                await later(null)
+                if (String(data.get("password")).length < 4) return { error: "Invalid email or password", values: { email: String(data.get("email")) } }
+                navigate("/dashboard")
+                return {}
+              }}
+              forgotPasswordHref="/forgot-password"
+              social={social}
+            />
+          </Spec>
         </AuthLayout>
       )
     case "sign-up":
@@ -797,25 +826,19 @@ function SignedOut({ screen }: { screen: Screen }) {
       )
     case "verify-email":
       return (
-        <AuthLayout className="min-h-full" brand={brand} title="Check your email" description={`We sent a 6-digit code to ${ME.email}.`} footer={<>Wrong address? {linkTo("/sign-up", "Start again")}</>}>
-          <form
-            className="grid gap-4"
-            onSubmit={(e) => {
-              e.preventDefault()
-              navigate("/organizations/new")
-            }}
-          >
-            <Field name="code" label="Verification code">
-              {(p) => <Input inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="123456" className="text-center font-mono text-lg tracking-[0.5em]" {...p} />}
-            </Field>
-            <Button type="submit" size="lg" className="w-full">
-              Verify email
-            </Button>
-            <Button type="button" variant="link" onClick={() => toast("A new code is on its way.")}>
-              Send a new code
-            </Button>
-          </form>
-          <Gap>@jairus/ui has no verification-code form; sign-up requires one (Neon sends an OTP). Add `VerifyEmailForm` (code input, resend timer) and `AuthPort.verifyEmail`.</Gap>
+        <AuthLayout className="min-h-full" brand={brand} title="Check your email" description="Confirm your email to finish signing up." footer={<>Wrong address? {linkTo("/sign-up", "Start again")}</>}>
+          <Spec kind="policy" note="signUp.requireEmailVerification">
+            <VerifyEmailForm
+              email={ME.email}
+              action={async (_, data) => {
+                if (String(data.get("code") ?? "").length !== 6) return later({ fieldErrors: { code: "That code is wrong or has expired: ask for a new one" } })
+                navigate("/organizations/new")
+                return {}
+              }}
+              resendAction={async () => later({ notice: "A new code is on its way." })}
+              signInHref="/sign-in"
+            />
+          </Spec>
         </AuthLayout>
       )
     case "forgot":
@@ -864,7 +887,7 @@ function SignedOut({ screen }: { screen: Screen }) {
             }}
           >
             <Field name="name" label="Organization name" description="You can invite your team next.">
-              {(p) => <Input placeholder="Acme Industries" required {...p} />}
+              {(p) => <Input placeholder="Jairus" required {...p} />}
             </Field>
             <Button type="submit" size="lg" className="w-full">
               Create organization
@@ -910,8 +933,7 @@ function Portal({ role, screen }: MockContext) {
   }
 }
 
-mount({
-  title: "Portal",
+export const PORTAL: MockApp = {
   screens: SCREENS,
   defaultScreen: "members",
   roles: [
@@ -919,6 +941,6 @@ mount({
     { id: "admin", label: "Signed in: admin" },
     { id: "member", label: "Signed in: member" },
   ],
-  appMode: () => true,
+  appMode: true,
   render: (context) => <Portal {...context} />,
-})
+}
