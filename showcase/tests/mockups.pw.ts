@@ -8,7 +8,7 @@ const PAGE = new URL("../index.html", import.meta.url).href
 const AXE = createRequire(import.meta.url).resolve("axe-core/axe.min.js")
 
 const SCREENS = {
-  portal: ["sign-in", "sign-up", "verify-email", "forgot", "reset", "invite", "new-org", "dashboard", "members", "billing", "settings", "profile", "deleted", "not-found"],
+  portal: ["sign-in", "sign-up", "verify-email", "forgot", "reset", "invite", "new-org", "dashboard", "members", "billing", "settings", "profile", "notifications", "deleted", "not-found"],
   admin: ["sign-in", "forgot", "reset", "overview", "subscribers", "subscriber", "staff", "roles", "role", "permissions", "audit", "system", "profile"],
 } as const
 

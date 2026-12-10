@@ -41,4 +41,5 @@ jairus-sandbox/
 cd showcase
 pnpm install
 pnpm build        # writes index.html: open it in a browser
+pnpm test:ui      # rebuilds it, then the browser checks (Playwright)
 ```
