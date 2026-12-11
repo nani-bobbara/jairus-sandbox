@@ -54,6 +54,8 @@ import {
   Input,
   Label,
   ListWorkspace,
+  NotificationBell,
+  NotificationList,
   PageContent,
   PageHeader,
   Popover,
@@ -87,6 +89,7 @@ import {
   initialsOf,
   toast,
   type Crumb,
+  type NotificationItem,
   type NavGroup,
 } from "@jairus/ui"
 import { SAMPLE_LOGO, TopbarActions } from "../kit"
@@ -109,6 +112,7 @@ const SCREENS: Screen[] = [
   { id: "billing", path: "/billing", label: "Billing", group: "Workspace", shell: true },
   { id: "settings", path: "/settings", label: "Organization settings", group: "Workspace", shell: true },
   { id: "profile", path: "/profile", label: "Profile", group: "Workspace", shell: true },
+  { id: "notifications", path: "/notifications", label: "Notifications", group: "Workspace", shell: true },
   { id: "deleted", path: "/organization-deleted", label: "Deleted organization", group: "States", shell: true },
   { id: "not-found", path: "/404", label: "Page not found", group: "States", shell: false },
 ]
@@ -158,7 +162,7 @@ const NAV: NavGroup[] = [
   },
 ]
 
-function Shell({ path, crumbs, children }: { path: string; crumbs: Crumb[]; children: ReactNode }) {
+function Shell({ path, crumbs, children, unread = 2 }: { path: string; crumbs: Crumb[]; children: ReactNode; unread?: number }) {
   return (
     <AppShell
       className="h-full"
@@ -192,7 +196,9 @@ function Shell({ path, crumbs, children }: { path: string; crumbs: Crumb[]; chil
       }
       actions={
         <Spec kind="slot" note="actions" inline align="end" className="flex items-center gap-1">
-          <TopbarActions unread />
+          <TopbarActions>
+            <NotificationBell unread={unread} href="/notifications" />
+          </TopbarActions>
         </Spec>
       }
       footer={<UserMenu name={ME.name} email={ME.email} signOutAction={async () => void navigate("/sign-in")} items={[{ label: "Profile", href: "/profile", icon: <UserRound /> }]} />}
@@ -688,6 +694,40 @@ function OrgSettings({ role }: { role: OrgRole }) {
   )
 }
 
+const INBOX: NotificationItem[] = [
+  { id: "n1", text: "A new member joined the organization", href: "/settings/members", createdAt: new Date("2026-06-02T08:15:00Z"), read: false },
+  { id: "n2", text: "There is a problem with the organization's payment", href: "/billing", createdAt: new Date("2026-06-01T17:40:00Z"), read: false },
+  { id: "n3", text: "Your role is now Admin", href: "/settings/members", createdAt: new Date("2026-05-28T10:00:00Z"), read: true },
+  { id: "n4", text: "The organization is now on the Pro plan", href: "/billing", createdAt: new Date("2026-05-20T12:30:00Z"), read: true },
+]
+
+/** The inbox: the member's notifications, marked read one at a time or all at once. */
+function Inbox() {
+  const [items, setItems] = useState(INBOX)
+  const unread = items.filter((n) => !n.read).length
+  const mark = (ids: readonly string[] | "all") => setItems((all) => all.map((n) => (ids === "all" || ids.includes(n.id) ? { ...n, read: true } : n)))
+  return (
+    <Shell path="/notifications" crumbs={[{ label: "Notifications" }]} unread={unread}>
+      <FormColumn>
+        <PageHeader title="Notifications" description="What happened in the organization that you should know." />
+        <NotificationList
+          items={items}
+          unread={unread}
+          nextHref="/notifications"
+          markReadAction={async (_state, form) => {
+            mark([String(form.get("notificationId"))])
+            return later({ notice: "Marked as read." })
+          }}
+          markAllReadAction={async () => {
+            mark("all")
+            return later({ notice: `${unread} notifications marked as read.` })
+          }}
+        />
+      </FormColumn>
+    </Shell>
+  )
+}
+
 function Profile() {
   const [saving, setSaving] = useState(false)
   return (
@@ -928,6 +968,8 @@ function Portal({ role, screen }: MockContext) {
       return <OrgSettings role={r} />
     case "profile":
       return <Profile />
+    case "notifications":
+      return <Inbox />
     default:
       return <DeletedOrg role={r} />
   }

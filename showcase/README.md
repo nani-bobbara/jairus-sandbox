@@ -58,7 +58,7 @@ showcase/
 
 ## The toolbar
 
-In the order of the screen spec (the wireframes in the workspace's `mocks/`):
+In the order of the apps' routes:
 
 - **App:** Portal · Admin · Components. Each view keeps its screen and role while another is shown.
 - **Screen** (Portal, Admin): every route of the app, grouped (signed out, workspace or console,
