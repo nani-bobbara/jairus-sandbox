@@ -8,7 +8,7 @@ importers:
 
   .:
     dependencies:
-      '@jairus/ui':
+      '@hey-jairus/ui':
         specifier: link:../../jairus-packages/packages/ui
         version: link:../../jairus-packages/packages/ui
       lucide-react:
@@ -24,7 +24,7 @@ importers:
       '@eslint/js':
         specifier: ^9.39.5
         version: 9.39.5
-      '@jairus/tooling':
+      '@hey-jairus/tooling':
         specifier: link:../../jairus-packages/packages/tooling
         version: link:../../jairus-packages/packages/tooling
       '@playwright/test':

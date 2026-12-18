@@ -2,7 +2,7 @@
   "name": "showcase",
   "version": "0.0.0",
   "private": true,
-  "description": "One review page (index.html): the portal and admin mocks and the design system, built from @jairus/ui's public entry points. Never published.",
+  "description": "One review page (index.html): the portal and admin mocks and the design system, built from @hey-jairus/ui's public entry points. Never published.",
   "type": "module",
   "scripts": {
     "build": "tsx build.ts",
@@ -11,13 +11,13 @@
     "test:ui": "tsx build.ts && playwright test"
   },
   "dependencies": {
-    "@jairus/ui": "link:../../jairus-packages/packages/ui",
+    "@hey-jairus/ui": "link:../../jairus-packages/packages/ui",
     "lucide-react": "1.77.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@jairus/tooling": "link:../../jairus-packages/packages/tooling",
+    "@hey-jairus/tooling": "link:../../jairus-packages/packages/tooling",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "1.65.1",
     "@tailwindcss/cli": "4.3.5",

@@ -82,7 +82,7 @@ import {
   toast,
   type Crumb,
   type NavGroup,
-} from "@jairus/ui"
+} from "@hey-jairus/ui"
 import { SAMPLE_LOGO, TopbarActions } from "../kit"
 import { Spec } from "../spec"
 import { Act, FormColumn, Gap, later, navigate, useHeaderAction, type MockApp, type MockContext, type Screen } from "./mock-kit"

@@ -1,11 +1,11 @@
-// Spec notes: the review layer over the real components (never part of @jairus/ui or an app). With
+// Spec notes: the review layer over the real components (never part of @hey-jairus/ui or an app). With
 // the toolbar's "Spec notes" on, a marked part of a Portal or Admin screen gets a dashed outline in
 // its kind's colour and a label naming what decides it (a policy, the plan, a plugin, an AppShell
-// slot, or a gap) and, where it has one, a link to the @jairus/ui section in the Components view.
+// slot, or a gap) and, where it has one, a link to the @hey-jairus/ui section in the Components view.
 // In the Components view, each section lists its states, accessibility notes and gaps. Off, every
 // marker renders its children alone: the screens are exactly the app's DOM.
 import { createContext, useContext, type ReactNode } from "react"
-import { Badge, cn } from "@jairus/ui"
+import { Badge, cn } from "@hey-jairus/ui"
 import { sectionOf, type SectionId } from "./sections"
 
 export type SpecKind = "policy" | "plan" | "plugin" | "slot" | "gap" | "state" | "a11y"
@@ -36,7 +36,7 @@ export interface SpecState {
 export const SpecContext = createContext<SpecState>({ on: false, openSection: () => {} })
 export const useSpec = () => useContext(SpecContext)
 
-/** Marks a part of a screen. `section` names the @jairus/ui section it is built from. */
+/** Marks a part of a screen. `section` names the @hey-jairus/ui section it is built from. */
 export function Spec({
   kind,
   note,
@@ -92,7 +92,7 @@ export function Spec({
             title={`Open ${target.label} in the Components view`}
           >
             <Badge variant="outline" className="bg-card shadow-xs">
-              @jairus/ui: {target.label}
+              @hey-jairus/ui: {target.label}
             </Badge>
           </button>
         ) : null}

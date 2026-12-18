@@ -1,7 +1,7 @@
 // The review chrome of the single showcase page (index.html): the view carried in the URL, the one
 // toolbar (app, screen, role, device, palette, mode, view options, Spec notes), the device frame,
 // and the brand marks and top-bar actions of the sample apps. The views below it are the real
-// @jairus/ui components; only this chrome belongs to the review.
+// @hey-jairus/ui components; only this chrome belongs to the review.
 import { CircleHelp, Monitor, Moon, SlidersHorizontal, Smartphone, Sun, Tablet } from "lucide-react"
 import { useCallback, useEffect, useId, useState, type ReactNode } from "react"
 import {
@@ -31,8 +31,8 @@ import {
   TooltipContent,
   TooltipTrigger,
   cn,
-} from "@jairus/ui"
-import { accentColor, DEFAULT_PALETTE, PALETTE_CATALOG } from "@jairus/ui/theme"
+} from "@hey-jairus/ui"
+import { accentColor, DEFAULT_PALETTE, PALETTE_CATALOG } from "@hey-jairus/ui/theme"
 import { SpecLegend, type SpecKind } from "./spec"
 
 export type AppId = "portal" | "admin" | "components"
@@ -277,7 +277,7 @@ function DevicePicker({ settings, set }: Controls) {
   )
 }
 
-/** The whole @jairus/ui palette catalogue as swatches, each in its primary colour. */
+/** The whole @hey-jairus/ui palette catalogue as swatches, each in its primary colour. */
 function PalettePicker({ settings, set, wrap = false }: Controls & { wrap?: boolean }) {
   return (
     <ToggleGroup
@@ -415,7 +415,7 @@ export function Frame({ children, scroll = false, className }: { children: React
 }
 
 /** The sample brand's logos, the starter's neutral mark, inline (the showcase is one HTML file): drawn
- *  with @jairus/ui's BrandLockup, as the starter draws its product's brand. */
+ *  with @hey-jairus/ui's BrandLockup, as the starter draws its product's brand. */
 export const SAMPLE_LOGO = {
   light: "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2232%22%20height%3D%2232%22%20role%3D%22img%22%20aria-label%3D%22Logo%22%3E%3Ctitle%3ELogo%3C%2Ftitle%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2228%22%20height%3D%2228%22%20rx%3D%227%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%225%22%20fill%3D%22currentColor%22%2F%3E%3C%2Fsvg%3E",
   dark: "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20color%3D%22white%22%20viewBox%3D%220%200%2032%2032%22%20width%3D%2232%22%20height%3D%2232%22%20role%3D%22img%22%20aria-label%3D%22Logo%22%3E%3Ctitle%3ELogo%3C%2Ftitle%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2228%22%20height%3D%2228%22%20rx%3D%227%22%20fill%3D%22none%22%20stroke%3D%22currentColor%22%20stroke-width%3D%222.5%22%2F%3E%3Ccircle%20cx%3D%2216%22%20cy%3D%2216%22%20r%3D%225%22%20fill%3D%22currentColor%22%2F%3E%3C%2Fsvg%3E",

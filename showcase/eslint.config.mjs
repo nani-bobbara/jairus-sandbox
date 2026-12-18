@@ -43,11 +43,11 @@ export default [
     rules: {
       ...js.configs.recommended.rules,
       "no-unused-vars": ["error", { args: "none" }],
-      // The showcase uses @jairus/ui exactly as an app does: its public entry points only.
+      // The showcase uses @hey-jairus/ui exactly as an app does: its public entry points only.
       "no-restricted-imports": ["error", {
         patterns: [
-          { regex: "^@jairus/(?!ui(/theme|/styles\\.css)?$)", message: "The showcase imports @jairus/ui, @jairus/ui/theme and @jairus/ui/styles.css only." },
-          { regex: "jairus-packages/", message: "Import @jairus/ui by name, never a path into jairus-packages." },
+          { regex: "^@hey-jairus/(?!ui(/theme|/styles\\.css)?$)", message: "The showcase imports @hey-jairus/ui, @hey-jairus/ui/theme and @hey-jairus/ui/styles.css only." },
+          { regex: "jairus-packages/", message: "Import @hey-jairus/ui by name, never a path into jairus-packages." },
         ],
       }],
     },

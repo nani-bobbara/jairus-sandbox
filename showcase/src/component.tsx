@@ -1,4 +1,4 @@
-// The Components view of index.html: the @jairus/ui design system, real components, interactive, in
+// The Components view of index.html: the @hey-jairus/ui design system, real components, interactive, in
 // every palette, light and dark (foundations, components, the sign-in pages, accessibility).
 import {
   Bold,
@@ -126,8 +126,8 @@ import {
   toast,
   cn,
   initialsOf,
-} from "@jairus/ui"
-import { COLOR_TOKENS, contrastReport, CONTROL, DEFAULT_PALETTE, TYPE_SCALE } from "@jairus/ui/theme"
+} from "@hey-jairus/ui"
+import { COLOR_TOKENS, contrastReport, CONTROL, DEFAULT_PALETTE, TYPE_SCALE } from "@hey-jairus/ui/theme"
 import { Frame, SAMPLE_LOGO } from "./kit"
 import { COMPONENT_TABS, firstSectionOf, sectionOf, type SectionId } from "./sections"
 import { SpecNotes, type SpecKind } from "./spec"
@@ -1116,7 +1116,7 @@ export function ComponentsView({ section, onSection }: { section: string; onSect
       <section>
         <PageHeader
           title="Design system review"
-          description="Real @jairus/ui components. Switch device, palette, mode, radius, density and mobile mode above; everything below follows."
+          description="Real @hey-jairus/ui components. Switch device, palette, mode, radius, density and mobile mode above; everything below follows."
         />
       </section>
       <Tabs value={tab} onValueChange={(next) => onSection(firstSectionOf(next))}>
