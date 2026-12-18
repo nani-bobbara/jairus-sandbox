@@ -1,9 +1,9 @@
 // The app mocks (the Portal and Admin views of index.html): every screen of an app, built from the
-// real @jairus/ui components with sample data, clickable from screen to screen. They are the
+// real @hey-jairus/ui components with sample data, clickable from screen to screen. They are the
 // specification the apps' pages are built against: what each page shows, where each action lives,
 // who may do what.
 import { useEffect, useMemo, type ReactNode } from "react"
-import { IconButton, Toaster, toast, type ButtonProps, type PrimaryAction } from "@jairus/ui"
+import { IconButton, Toaster, toast, type ButtonProps, type PrimaryAction } from "@hey-jairus/ui"
 import { SpecNote } from "../spec"
 
 export interface Screen {
@@ -30,7 +30,7 @@ export function useHeaderAction(action: PrimaryAction | null) {
 
 /** Form-heavy pages (settings, profile): one readable column instead of the full content width, so
  *  fields stay a comfortable length on wide screens. The list and dashboard pages keep the full width.
- *  (A `content-narrow` size token in @jairus/ui would replace the Tailwind step used here.) */
+ *  (A `content-narrow` size token in @hey-jairus/ui would replace the Tailwind step used here.) */
 export function FormColumn({ children }: { children: ReactNode }) {
   return <div className="grid w-full max-w-3xl grid-cols-1 gap-6">{children}</div>
 }

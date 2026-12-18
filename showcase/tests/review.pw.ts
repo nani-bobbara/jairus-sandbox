@@ -1,7 +1,7 @@
 // The single page itself (index.html), per device: one toolbar switches Portal, Admin and Components;
 // each view keeps its screen and role while another is shown; the URL carries the whole view; the
 // Spec notes layer is absent until switched on, then marks the screens, shows its legend and links
-// a marked part to its @jairus/ui section; the toolbar never widens the page.
+// a marked part to its @hey-jairus/ui section; the toolbar never widens the page.
 import { expect, test, type Page } from "@playwright/test"
 
 const PAGE = new URL("../index.html", import.meta.url).href
@@ -55,9 +55,9 @@ test("Spec notes: off, the screen is the app alone; on, markers, gap notes and t
   }
 })
 
-test("Spec notes: a marked part links to its @jairus/ui section in the Components view", async ({ page }) => {
+test("Spec notes: a marked part links to its @hey-jairus/ui section in the Components view", async ({ page }) => {
   await open(page, { app: "portal", screen: "settings", role: "owner", spec: "1" })
-  await page.getByRole("button", { name: "@jairus/ui: Page sections" }).first().click()
+  await page.getByRole("button", { name: "@hey-jairus/ui: Page sections" }).first().click()
   await expect(page.getByRole("tab", { name: "Components", selected: true })).toBeVisible()
   await expect(page.getByRole("heading", { level: 2, name: "Page sections" })).toBeInViewport()
   expect(await hash(page)).toMatchObject({ app: "components", screen: "page-sections", spec: "1" })

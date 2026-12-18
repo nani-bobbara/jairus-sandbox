@@ -1,9 +1,9 @@
 // index.html: the showcase, one page. The toolbar switches between three views of the real
-// @jairus/ui components: Portal and Admin (every screen of each app, clickable, per signed-in role)
+// @hey-jairus/ui components: Portal and Admin (every screen of each app, clickable, per signed-in role)
 // and Components (the design system). Every view setting is in the URL. Built by build.ts.
 import { useCallback, useEffect, useMemo, useRef } from "react"
 import { createRoot } from "react-dom/client"
-import { NavigationProvider, TooltipProvider } from "@jairus/ui"
+import { NavigationProvider, TooltipProvider } from "@hey-jairus/ui"
 import { ComponentsView } from "./component"
 import { boot, DeviceStage, Toolbar, useSettings, type AppId, type AppModeRule, type PickerItem } from "./kit"
 import { ADMIN } from "./mockups/admin"

@@ -1,7 +1,7 @@
-// The showcase covers @jairus/ui's public surface: every exported component is rendered somewhere in
+// The showcase covers @hey-jairus/ui's public surface: every exported component is rendered somewhere in
 // the page's sources, and every value of its `variant` and `size` props is shown. Products build
 // only on that surface (the UI contract), so each part of it is in front of a reviewer before it
-// ships. Reads @jairus/ui's declarations with the TypeScript checker: no browser, run once.
+// ships. Reads @hey-jairus/ui's declarations with the TypeScript checker: no browser, run once.
 import { expect, test } from "@playwright/test"
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
@@ -35,9 +35,9 @@ const NOT_SHOWN: Record<string, string> = {
   AppLink: "inside AppShell's navigation and Pagination",
 }
 
-/** @jairus/ui's entry point, as TypeScript sees it: its source when linked, its declarations when installed. */
+/** @hey-jairus/ui's entry point, as TypeScript sees it: its source when linked, its declarations when installed. */
 function entry() {
-  const resolved = fileURLToPath(import.meta.resolve("@jairus/ui"))
+  const resolved = fileURLToPath(import.meta.resolve("@hey-jairus/ui"))
   return resolved.endsWith(".js") ? resolved.replace(/\.js$/, ".d.ts") : resolved
 }
 
@@ -83,11 +83,11 @@ function sources(dir: string): { file: string; text: string }[] {
 
 // Playwright reads the fixtures from the first argument: an empty pattern asks for none.
 // eslint-disable-next-line no-empty-pattern
-test("every @jairus/ui component, and every value of its variant and size, is in the showcase", async ({}, info) => {
+test("every @hey-jairus/ui component, and every value of its variant and size, is in the showcase", async ({}, info) => {
   test.skip(info.project.name !== "desktop", "reads source files: once is enough")
   const files = sources(SRC)
   const components = surface()
-  expect(components.length, "components found in @jairus/ui").toBeGreaterThan(40)
+  expect(components.length, "components found in @hey-jairus/ui").toBeGreaterThan(40)
   const missing: string[] = []
   for (const { name, props } of components) {
     if (name in NOT_SHOWN) continue
